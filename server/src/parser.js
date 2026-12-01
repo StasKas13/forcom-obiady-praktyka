@@ -25,6 +25,9 @@ const IGNORED_LINE = /^(menu|jad[lł]ospis|smacznego|zapraszamy|pozdrawiam|pozdr
 
 const DATE_RE = /(\d{1,2})[./-](\d{1,2})(?:[./-](\d{2,4}))?/;
 
+// "Codziennie dostępne: sałatka grecka, wrap" – to nie jest menu konkretnego dnia, tylko kandydat do stałego menu.
+const DAILY_LINE = /^(codziennie|dost[eę]pne codziennie|codziennie dost[eę]pne|w sta[lł]ej ofercie|sta[lł]e menu)\b[^:]*:?\s*/i;
+
 function cleanLine(raw) {
   return raw
     .replace(/\t/g, ' ')
@@ -92,8 +95,9 @@ export function parseMenuText(text, weekStart) {
   let skippedBeforeHeader = 0;
   let headersFound = 0;
 
-  const addDish = (raw) => {
-    const line = cleanLine(raw);
+  const dailyItems = [];
+
+  const addOne = (line) => {
     if (line.length < 3 || /^[-–—.]+$/.test(line) || IGNORED_LINE.test(line)) return;
     if (current < 0) {
       skippedBeforeHeader++;
@@ -105,6 +109,20 @@ export function parseMenuText(text, weekStart) {
     } else {
       days[current].mains.push(line);
     }
+  };
+
+  const addDish = (raw) => {
+    const line = cleanLine(raw);
+    const daily = line.match(DAILY_LINE);
+    if (daily) {
+      const rest = line.slice(daily[0].length).trim();
+      if (rest) dailyItems.push(rest.replace(/[.;]+$/, ''));
+      return;
+    }
+    // Kilka dań w jednej linii: "Kotlet, frytki / Gołąbki" albo "Naleśniki; Pulpety; żurek".
+    // Ukośnik dzieli tylko otoczony spacjami, żeby nie rozbić np. "ryż/ziemniaki".
+    const parts = line.split(/\s+\/\s+|\s*;\s*/).map(cleanLine).filter(Boolean);
+    parts.forEach(addOne);
   };
 
   for (const rawLine of String(text || '').split(/\r?\n/)) {
@@ -120,6 +138,9 @@ export function parseMenuText(text, weekStart) {
     addDish(rawLine);
   }
 
+  if (dailyItems.length > 0) {
+    warnings.push(`Pozycje dostępne codziennie (${dailyItems.join('; ')}) nie zostały przypisane do dni – dodaj je w „Stałym menu”.`);
+  }
   if (headersFound === 0) {
     warnings.push('Nie znaleziono nagłówków dni (np. „Poniedziałek” albo „07.12”). Uzupełnij siatkę ręcznie.');
   }

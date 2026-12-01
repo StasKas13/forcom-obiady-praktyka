@@ -42,8 +42,15 @@ Każdy użytkownik ma przypisane **piętro** i **pokój**. Piętro widać w nag�
 | Z AI – lokalnie (domyślnie) | Ollama z modelem `qwen2.5:3b` zwraca JSON wymuszony schematem; serwer sprawdza format, odrzuca daty spoza tygodnia, duplikaty i puste pozycje | darmowe, bez internetu; ok. 30–60 s na mail na laptopie bez GPU |
 | Z AI – Claude (opcjonalnie) | to samo przez Anthropic API (`claude-opus-5-5`, structured outputs) | płatne za użycie, wymaga `ANTHROPIC_API_KEY`; włącza się samo, gdy klucz jest ustawiony |
 
-Klucza API Anthropic nie udało się uzyskać, dlatego domyślny jest lokalny model. Mały model (3B) jest szybki,
-ale częściej się myli niż Claude, np. pomyli zupę z daniem głównym albo pominie pozycję.
+Klucza API Anthropic nie udało się uzyskać, dlatego domyślny jest lokalny model. Mały model (3B) myli się częściej
+niż Claude, dlatego serwer sprawdza jego wynik z treścią maila (`checkAgainstSource`):
+- zupy wpisane jako dania główne przenosi do zup (te same reguły co rozpoznawanie bez AI),
+- odrzuca pozycje, których w mailu nie ma, i pisze o tym w uwagach,
+- oznacza danie wpisane w większej liczbie dni, niż występuje w mailu.
+
+Test na przykładowym mailu (laptop i5, bez GPU): ok. 40–70 s na mail, dni i zupy przypisane poprawnie,
+ale model czasem obcina dodatki w nazwie dania. Rozpoznawanie bez AI poradziło sobie z tym samym mailem bezbłędnie,
+więc AI przydaje się głównie przy nietypowo sformatowanych mailach.
 
 We wszystkich przypadkach wynik trafia tylko do siatki do poprawy. Nic nie jest zapisywane, dopóki admin
 nie kliknie „Zapisz menu”. Treść maila jest traktowana jako dane, nie polecenia. Przy Claude treść maila jest

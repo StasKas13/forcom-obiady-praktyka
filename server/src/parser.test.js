@@ -46,6 +46,20 @@ Smacznego!
   assert.ok(warnings.some((w) => w.includes('Pominięto')));
 });
 
+test('kilka dań w jednej linii i pozycje „codziennie”', () => {
+  const mail = `Środa – Kotlet de Volaille, frytki, surówka / Gołąbki w sosie pomidorowym
+CZWARTEK: Naleśniki z serem; Pulpety w sosie koperkowym; żurek z jajkiem
+Piątek
+Ryż/ziemniaki z kurczakiem
+Codziennie dostępne: sałatka grecka, wrap z kurczakiem.`;
+  const { days, warnings } = parseMenuText(mail, WEEK);
+  assert.deepEqual(days[2].mains, ['Kotlet de Volaille, frytki, surówka', 'Gołąbki w sosie pomidorowym']);
+  assert.deepEqual(days[3].mains, ['Naleśniki z serem', 'Pulpety w sosie koperkowym']);
+  assert.deepEqual(days[3].soups, ['Żurek z jajkiem']);
+  assert.deepEqual(days[4].mains, ['Ryż/ziemniaki z kurczakiem'], 'ukośnik bez spacji nie dzieli');
+  assert.ok(warnings.some((w) => w.includes('sałatka grecka, wrap z kurczakiem') && w.includes('Stałym menu')));
+});
+
 test('nagłówki w postaci samych dat', () => {
   const { days } = parseMenuText('07.12\nPierogi ruskie\n08.12.2026\nPlacki ziemniaczane', WEEK);
   assert.deepEqual(days[0].mains, ['Pierogi ruskie']);

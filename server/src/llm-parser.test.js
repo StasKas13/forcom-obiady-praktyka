@@ -1,6 +1,6 @@
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { llmProvider, llmStatus, normalizeLlmResult, parseMenuWithLLM } from './llm-parser.js';
+import { checkAgainstSource, llmProvider, llmStatus, normalizeLlmResult, parseMenuWithLLM } from './llm-parser.js';
 
 const WEEK = '2026-12-07';
 const ENV_KEYS = ['MENU_LLM', 'MENU_LLM_PROVIDER', 'ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'OLLAMA_MODEL'];
@@ -12,13 +12,15 @@ afterEach(() => {
   }
 });
 
+const MAIL = 'PONIEDZIAŁEK\nPierogi ruskie\nKotlet schabowy\nŻurek\nWTOREK\nGulasz';
+const EMPTY_DAY = { mains: [], soups: [] };
 const MODEL_OUTPUT = {
-  days: [
-    { date: '2026-12-07', mains: ['Pierogi ruskie', ' Pierogi  ruskie ', 'Kotlet schabowy'], soups: ['Żurek'] },
-    { date: '2026-12-08', mains: ['Gulasz'], soups: [] },
-    { date: '2026-12-14', mains: ['Spoza tygodnia'], soups: [] },
-  ],
-  warnings: ['Brak menu na piątek.'],
+  poniedzialek: { mains: ['Pierogi ruskie', ' pierogi  ruskie ', 'Kotlet schabowy'], soups: ['żurek'] },
+  wtorek: { mains: ['Gulasz'], soups: [] },
+  sroda: EMPTY_DAY,
+  czwartek: EMPTY_DAY,
+  piatek: EMPTY_DAY,
+  uwagi: ['Brak menu na piątek.'],
 };
 
 function assertNormalized(r) {
@@ -26,8 +28,7 @@ function assertNormalized(r) {
   assert.deepEqual(r.days[0], { date: '2026-12-07', mains: ['Pierogi ruskie', 'Kotlet schabowy'], soups: ['Żurek'] });
   assert.deepEqual(r.days[1].mains, ['Gulasz']);
   assert.deepEqual(r.days[4], { date: '2026-12-11', mains: [], soups: [] });
-  assert.ok(r.warnings.includes('Brak menu na piątek.'));
-  assert.ok(r.warnings.some((w) => w.includes('2026-12-14')));
+  assert.deepEqual(r.warnings, ['Brak menu na piątek.']);
 }
 
 /* ───────────── wybór trybu ───────────── */
@@ -60,16 +61,16 @@ const jsonResponse = (status, data) => new Response(JSON.stringify(data), { stat
 test('Ollama: wysyła schemat JSON i porządkuje odpowiedź', async () => {
   process.env.MENU_LLM_PROVIDER = 'ollama';
   const fetchImpl = fakeFetch(() => jsonResponse(200, { done_reason: 'stop', message: { content: JSON.stringify(MODEL_OUTPUT) } }));
-  const r = await parseMenuWithLLM('PONIEDZIAŁEK\nPierogi ruskie', WEEK, { fetchImpl });
+  const r = await parseMenuWithLLM(MAIL, WEEK, { fetchImpl });
 
   const { url, body } = fetchImpl.calls[0];
   assert.match(url, /\/api\/chat$/);
   assert.equal(body.model, 'qwen2.5:3b');
   assert.equal(body.stream, false);
   assert.equal(body.format.type, 'object');
-  assert.ok(body.format.properties.days, 'schemat zawiera days');
+  assert.ok(body.format.properties.poniedzialek && body.format.properties.uwagi, 'schemat ma pole na każdy dzień');
   assert.equal(body.messages[0].role, 'system');
-  assert.match(body.messages[1].content, /piątek: 2026-12-11/);
+  assert.match(body.messages[1].content, /piatek = piątek 11\.12\.2026/);
   assertNormalized(r);
 });
 
@@ -119,14 +120,14 @@ function fakeClient(response) {
 test('Claude: wysyła poprawne zapytanie i porządkuje odpowiedź', async () => {
   process.env.MENU_LLM_PROVIDER = 'anthropic';
   const client = fakeClient({ stop_reason: 'end_turn', parsed_output: MODEL_OUTPUT });
-  const r = await parseMenuWithLLM('PONIEDZIAŁEK\nPierogi ruskie', WEEK, { client });
+  const r = await parseMenuWithLLM(MAIL, WEEK, { client });
 
   const params = client.calls[0];
   assert.equal(params.model, 'claude-opus-5-5');
   assert.equal(params.fallbacks, 'default');
   assert.deepEqual(params.betas, ['server-side-fallback-2026-07-01']);
   assert.ok(params.output_config.format, 'structured outputs');
-  assert.match(params.messages[0].content, /<mail>\nPONIEDZIAŁEK\nPierogi ruskie\n<\/mail>/);
+  assert.ok(params.messages[0].content.includes(`<mail>\n${MAIL}\n</mail>`));
   assertNormalized(r);
 });
 
@@ -149,8 +150,27 @@ test('MENU_LLM=off wyłącza AI', async () => {
   await assert.rejects(parseMenuWithLLM('x', WEEK, { client: fakeClient({}), fetchImpl: fakeFetch(() => {}) }), (e) => e.status === 503);
 });
 
+test('kontrola z mailem: zupy, zmyślone pozycje, powtórzenia', () => {
+  const mail = 'Czwartek: Naleśniki; żurek z jajkiem\nPiątek: Dorsz smażony\nŚroda: Pomidorowa z makaronem';
+  const r = checkAgainstSource({
+    days: [
+      { date: '2026-12-07', mains: [], soups: [] },
+      { date: '2026-12-08', mains: ['Schabowy z kapustą'], soups: [] },
+      { date: '2026-12-09', mains: [], soups: ['Pomidorowa z makaronem'] },
+      { date: '2026-12-10', mains: ['Naleśniki', 'Żurek z jajkiem'], soups: [] },
+      { date: '2026-12-11', mains: ['Dorsz smażony'], soups: ['Pomidorowa z makaronem'] },
+    ],
+    warnings: [],
+  }, mail);
+  assert.deepEqual(r.days[3], { date: '2026-12-10', mains: ['Naleśniki'], soups: ['Żurek z jajkiem'] }, 'żurek przeniesiony do zup');
+  assert.deepEqual(r.days[1].mains, [], 'pozycja spoza maila odrzucona');
+  assert.ok(r.warnings.some((w) => w.includes('Schabowy z kapustą')));
+  assert.ok(r.warnings.some((w) => w.includes('pomidorowa z makaronem') && w.includes('2 dniach')));
+});
+
 test('normalizacja odporna na brakujące pola', () => {
-  const r = normalizeLlmResult({ days: [{ date: '2026-12-09' }] }, WEEK);
-  assert.deepEqual(r.days[2], { date: '2026-12-09', mains: [], soups: [] });
+  const r = normalizeLlmResult({ sroda: { mains: ['Bigos'] } }, WEEK);
+  assert.deepEqual(r.days[2], { date: '2026-12-09', mains: ['Bigos'], soups: [] });
+  assert.deepEqual(r.days[0], { date: '2026-12-07', mains: [], soups: [] });
   assert.deepEqual(r.warnings, []);
 });
