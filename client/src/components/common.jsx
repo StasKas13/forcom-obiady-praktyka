@@ -1,0 +1,102 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle,
+  IconButton, Stack, ToggleButton, ToggleButtonGroup, Typography,
+} from '@mui/material';
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import { addDays, currentWeekStart, formatDate, nextWeekStart } from '../dates.js';
+
+export function PageHeader({ title, subtitle, children }) {
+  return (
+    <Stack
+      direction={{ xs: 'column', sm: 'row' }}
+      spacing={2}
+      sx={{ mb: 3, alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between' }}
+    >
+      <Box>
+        <Typography variant="h5">{title}</Typography>
+        {subtitle && <Typography color="text.secondary">{subtitle}</Typography>}
+      </Box>
+      {children && (
+        <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
+          {children}
+        </Stack>
+      )}
+    </Stack>
+  );
+}
+
+/** Przełącznik "obecny / przyszły tydzień" + strzałki do pozostałych tygodni (jak w starej aplikacji). */
+export function WeekPicker({ value, onChange }) {
+  const cur = currentWeekStart();
+  const next = nextWeekStart();
+  const selected = value === cur ? 'cur' : value === next ? 'next' : null;
+  return (
+    <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+      <ToggleButtonGroup
+        exclusive
+        size="small"
+        color="primary"
+        value={selected}
+        onChange={(e, v) => v && onChange(v === 'cur' ? cur : next)}
+      >
+        <ToggleButton value="cur">Obecny tydzień</ToggleButton>
+        <ToggleButton value="next">Przyszły tydzień</ToggleButton>
+      </ToggleButtonGroup>
+      <Stack direction="row" sx={{ alignItems: 'center' }}>
+        <IconButton size="small" onClick={() => onChange(addDays(value, -7))} aria-label="poprzedni tydzień">
+          <ChevronLeftIcon />
+        </IconButton>
+        <Typography variant="body2" sx={{ minWidth: 170, textAlign: 'center' }}>
+          {formatDate(value)} – {formatDate(addDays(value, 4))}
+        </Typography>
+        <IconButton size="small" onClick={() => onChange(addDays(value, 7))} aria-label="następny tydzień">
+          <ChevronRightIcon />
+        </IconButton>
+      </Stack>
+    </Stack>
+  );
+}
+
+export function ConfirmDialog({ open, title, text, confirmLabel = 'Usuń', onConfirm, onClose }) {
+  return (
+    <Dialog open={open} onClose={onClose}>
+      <DialogTitle>{title}</DialogTitle>
+      <DialogContent>
+        <DialogContentText>{text}</DialogContentText>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Anuluj</Button>
+        <Button color="error" variant="contained" onClick={onConfirm}>{confirmLabel}</Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+export function Loading() {
+  return (
+    <Box sx={{ display: 'grid', placeItems: 'center', py: 8 }}>
+      <CircularProgress />
+    </Box>
+  );
+}
+
+/** Ładuje dane funkcją async i przeładowuje je, gdy zmienią się zależności. */
+export function useLoad(loader, deps) {
+  const [state, setState] = useState({ data: null, loading: true, error: null });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const load = useCallback(loader, deps);
+
+  const reload = useCallback(() => {
+    let cancelled = false;
+    setState((s) => ({ ...s, loading: true, error: null }));
+    load()
+      .then((data) => !cancelled && setState({ data, loading: false, error: null }))
+      .catch((error) => !cancelled && setState((s) => ({ ...s, loading: false, error })));
+    return () => { cancelled = true; };
+  }, [load]);
+
+  useEffect(() => reload(), [reload]);
+  return { ...state, reload };
+}

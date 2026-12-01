@@ -1,0 +1,19 @@
+{
+  "name": "forcom-obiady-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "seed:demo": "node src/seed-demo.js",
+    "demo:losuj": "node src/rename-demo.js",
+    "admin:haslo": "node src/reset-admin.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.15.0",
+    "bcryptjs": "^3.0.2",
+    "express": "^5.1.0",
+    "zod": "^4.6.7"
+  }
+}

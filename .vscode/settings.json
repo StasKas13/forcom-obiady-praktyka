@@ -1,0 +1,6 @@
+{
+  // Pokazuj w drzewie plików foldery, które VS Code domyślnie ukrywa (np. .git).
+  "files.exclude": {
+    "**/.git": false
+  }
+}

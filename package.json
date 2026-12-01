@@ -1,0 +1,21 @@
+{
+  "name": "forcom-obiady",
+  "private": true,
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c red,blue \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client",
+    "start": "npm start -w server",
+    "seed:demo": "npm run seed:demo -w server",
+    "demo:losuj": "npm run demo:losuj -w server",
+    "admin:haslo": "npm run admin:haslo -w server",
+    "tunel": "cloudflared tunnel --url http://localhost:3001",
+    "test": "npm test -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.0"
+  }
+}
