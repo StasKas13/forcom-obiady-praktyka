@@ -129,7 +129,10 @@ export default function OrderStatusPage() {
                 <TableBody>
                   {data.perDay.map((d) => (
                     <TableRow key={d.date}>
-                      <TableCell>{dayName(d.date)} {formatDate(d.date)}</TableCell>
+                      <TableCell>
+                        {dayName(d.date)} {formatDate(d.date)}
+                        {d.holiday && <Chip label={`święto: ${d.holiday}`} size="small" color="secondary" variant="outlined" sx={{ ml: 1 }} />}
+                      </TableCell>
                       <TableCell align="right">{d.people}</TableCell>
                       <TableCell align="right">{d.mains}</TableCell>
                       <TableCell align="right">{d.soups}</TableCell>

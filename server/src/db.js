@@ -99,6 +99,56 @@ try {
   console.warn('Uwaga: w bazie są konta ze zdublowanym adresem e-mail – popraw je w panelu „Użytkownicy”.');
 }
 
+// Katalog dań: każde danie dostawcy istnieje raz; pozycje menu (menu_items) na konkretne dni wskazują na nie
+// przez dish_id. Dzięki temu „Pierogi ruskie” z kolejnych tygodni to to samo danie, a nie nowe.
+db.exec(`
+CREATE TABLE IF NOT EXISTS dishes (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
+  category    TEXT NOT NULL CHECK (category IN ('main', 'soup')),
+  name        TEXT NOT NULL,
+  name_key    TEXT NOT NULL,            -- znormalizowana nazwa (małe litery, pojedyncze spacje) do porównań
+  created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+  UNIQUE (supplier_id, category, name_key)
+);
+
+-- „Nie zjem – oddaję”: obiad z czyjegoś zamówienia do wzięcia przez innych; pierwszy chętny go zaklepuje.
+CREATE TABLE IF NOT EXISTS giveaways (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users(id),     -- kto oddaje (zamówienie: orders.user_id + date)
+  date       TEXT NOT NULL,
+  status     TEXT NOT NULL DEFAULT 'available' CHECK (status IN ('available', 'claimed')),
+  claimed_by INTEGER REFERENCES users(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+  claimed_at TEXT,
+  UNIQUE (user_id, date)
+);
+CREATE INDEX IF NOT EXISTS idx_giveaways_date ON giveaways (date);
+
+-- Obiady „z górki”: nadwyżka dodana przez admina (np. dodatkowe porcje od dostawcy), po jednej porcji na osobę.
+CREATE TABLE IF NOT EXISTS surplus_meals (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  date        TEXT NOT NULL,
+  description TEXT NOT NULL,
+  quantity    INTEGER NOT NULL CHECK (quantity > 0),   -- ile porcji jest do rozdania
+  pickup      TEXT NOT NULL,                           -- gdzie odebrać
+  note        TEXT,
+  created_by  INTEGER REFERENCES users(id),
+  created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_surplus_date ON surplus_meals (date);
+CREATE TABLE IF NOT EXISTS surplus_claims (
+  surplus_id INTEGER NOT NULL REFERENCES surplus_meals(id) ON DELETE CASCADE,
+  user_id    INTEGER NOT NULL REFERENCES users(id),
+  claimed_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+  PRIMARY KEY (surplus_id, user_id)
+);
+`);
+if (!db.prepare('PRAGMA table_info(menu_items)').all().some((c) => c.name === 'dish_id')) {
+  db.exec('ALTER TABLE menu_items ADD COLUMN dish_id INTEGER REFERENCES dishes(id)');
+}
+db.exec('CREATE INDEX IF NOT EXISTS idx_menu_items_dish ON menu_items (dish_id)');
+
 /** Uruchamia fn w transakcji; przy wyjątku wycofuje zmiany. */
 export function tx(fn) {
   db.exec('BEGIN');

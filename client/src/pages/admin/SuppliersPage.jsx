@@ -8,12 +8,13 @@ import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { api } from '../../api.js';
 import { useNotify } from '../../notify.jsx';
-import { ConfirmDialog, Loading, PageHeader, useLoad } from '../../components/common.jsx';
+import { ConfirmDialog, Loading, PageHeader, RowCard, useIsMobile, useLoad } from '../../components/common.jsx';
 
 const EMPTY = { name: '', email: '', phone: '', active: true };
 
 function SupplierDialog({ supplier, onClose, onSaved }) {
   const notify = useNotify();
+  const mobile = useIsMobile();
   const [form, setForm] = useState(() => (supplier?.id
     ? { name: supplier.name, email: supplier.email ?? '', phone: supplier.phone ?? '', active: supplier.active }
     : EMPTY));
@@ -31,7 +32,7 @@ function SupplierDialog({ supplier, onClose, onSaved }) {
   };
 
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="xs">
+    <Dialog open onClose={onClose} fullWidth maxWidth="xs" fullScreen={mobile}>
       <DialogTitle>{supplier?.id ? 'Edytuj dostawcę' : 'Dodaj dostawcę'}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
@@ -54,6 +55,7 @@ function SupplierDialog({ supplier, onClose, onSaved }) {
 
 export default function SuppliersPage() {
   const notify = useNotify();
+  const mobile = useIsMobile();
   const { data, loading, error, reload } = useLoad(() => api('/admin/suppliers'), []);
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
@@ -75,7 +77,29 @@ export default function SuppliersPage() {
         <Button variant="contained" startIcon={<AddIcon />} onClick={() => setEditing({})}>Dodaj dostawcę</Button>
       </PageHeader>
       {error && <Alert severity="error">{error.message}</Alert>}
-      {loading && !data ? <Loading /> : (
+      {loading && !data ? <Loading /> : mobile ? (
+        <Stack spacing={1}>
+          {data.suppliers.map((s) => (
+            <RowCard
+              key={s.id}
+              title={s.name}
+              meta={[s.email, s.phone].filter(Boolean).join(' · ') || null}
+              muted={!s.active}
+              actions={(
+                <>
+                  <IconButton onClick={() => setEditing(s)} aria-label="edytuj"><EditIcon /></IconButton>
+                  <IconButton onClick={() => setDeleting(s)} aria-label="usuń"><DeleteIcon /></IconButton>
+                </>
+              )}
+            >
+              <Stack direction="row" spacing={0.5} sx={{ mt: 1 }}>
+                <Chip label={`${s.itemCount} dań`} size="small" variant="outlined" />
+                {!s.active && <Chip label="nieaktywny" size="small" />}
+              </Stack>
+            </RowCard>
+          ))}
+        </Stack>
+      ) : (
         <Card>
           <TableContainer>
             <Table size="small">

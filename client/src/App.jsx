@@ -2,10 +2,12 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { Box, CircularProgress } from '@mui/material';
 import { useAuth } from './auth.jsx';
 import Layout from './components/Layout.jsx';
+import { GiveawayProvider } from './giveaways.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import OrderPage from './pages/OrderPage.jsx';
 import ChangePasswordPage from './pages/ChangePasswordPage.jsx';
 import OthersOrdersPage from './pages/OthersOrdersPage.jsx';
+import TakeawayPage from './pages/TakeawayPage.jsx';
 import UsersPage from './pages/admin/UsersPage.jsx';
 import SuppliersPage from './pages/admin/SuppliersPage.jsx';
 import FixedMenuPage from './pages/admin/FixedMenuPage.jsx';
@@ -27,10 +29,12 @@ export default function App() {
   if (!user) return <LoginPage />;
 
   return (
+    <GiveawayProvider>
     <Layout>
       <Routes>
         <Route path="/" element={<OrderPage />} />
         <Route path="/inni" element={<OthersOrdersPage />} />
+        <Route path="/do-wziecia" element={<TakeawayPage />} />
         <Route path="/haslo" element={<ChangePasswordPage />} />
         {isAdmin && (
           <>
@@ -46,5 +50,6 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Layout>
+    </GiveawayProvider>
   );
 }

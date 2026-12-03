@@ -38,7 +38,7 @@ router.get('/orders/day', (req, res) => {
   const own = report.floors.find((f) => f.floor === req.user.floor);
   // Numer pokoju zostaje tylko w raporcie admina.
   const people = (own?.people ?? []).map(({ room, ...rest }) => rest); // eslint-disable-line no-unused-vars
-  res.json({ date: report.date, floor: req.user.floor, people });
+  res.json({ date: report.date, holiday: report.holiday, floor: req.user.floor, people });
 });
 
 router.get('/orders', (req, res) => {
@@ -78,6 +78,9 @@ router.put('/orders', (req, res) => {
       const mainId = optId(sel.mainId, 'danie główne');
       const soupId = optId(sel.soupId, 'zupa');
       const current = existing[date] ?? {};
+      if ((mainId || soupId) && menu[date].holiday) {
+        throw badRequest(`${date} to święto (${menu[date].holiday}) – tego dnia nie zamawiamy obiadów.`);
+      }
       // Pozycję już zamówioną przepuszczamy, nawet jeśli admin ją potem wyłączył z menu.
       if (mainId && mainId !== current.mainId && !menu[date].mains.some((m) => m.id === mainId)) {
         throw badRequest(`Wybrane danie główne nie jest dostępne w dniu ${date}.`);
@@ -87,6 +90,8 @@ router.put('/orders', (req, res) => {
       }
       if (!mainId && !soupId) {
         db.prepare('DELETE FROM orders WHERE user_id = ? AND date = ?').run(userId, date);
+        // Bez zamówienia nie ma czego oddawać.
+        db.prepare('DELETE FROM giveaways WHERE user_id = ? AND date = ?').run(userId, date);
       } else {
         db.prepare(`
           INSERT INTO orders (user_id, date, main_item_id, soup_item_id) VALUES (?, ?, ?, ?)

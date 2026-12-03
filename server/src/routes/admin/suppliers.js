@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { db } from '../../db.js';
 import { HttpError, optStr, reqInt, reqStr, toFlag } from '../../util.js';
+import { deleteOrphanDishes } from '../../dishes.js';
 
 const router = Router();
 
@@ -52,6 +53,7 @@ router.delete('/:id', (req, res) => {
   if (s.itemCount > 0) {
     throw new HttpError(409, 'Dostawca ma dania w menu – zamiast usuwać, oznacz go jako nieaktywnego.');
   }
+  deleteOrphanDishes(id); // katalog dań tego dostawcy, na które nic już nie wskazuje
   db.prepare('DELETE FROM suppliers WHERE id = ?').run(id);
   res.json({ deleted: true });
 });

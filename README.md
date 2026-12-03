@@ -55,6 +55,26 @@ jako `server/.env`, wpisz `ANTHROPIC_API_KEY=...` i zrestartuj serwer. Wszystkie
 Przez publiczny link (tunel Cloudflare) zapytanie trwające ponad ok. 100 s zostanie przerwane. Rozpoznawanie
 lokalnym modelem najlepiej robić pod http://localhost:3001.
 
+## Na telefonie
+
+Aplikacja dopasowuje się do szerokości ekranu. Na telefonie (węższym niż 600 px):
+- „Zamów obiad” i „Zamówienia innych” domyślnie działają w trybie **Karty**: przesuń w prawo = biorę,
+  w lewo = dalej (przełącznik „Karty / Lista” nad treścią),
+- w trybie listy „Zamów obiad” pokazuje jeden dzień naraz, z zakładkami Pn–Pt (✓ przy zamówionych dniach),
+- tabele (Użytkownicy, Stałe menu, Dostawcy, Na piętro, Zamówienia innych) zamieniają się w karty,
+- okna edycji otwierają się na cały ekran.
+
+**Jak otworzyć na telefonie:**
+- W tej samej sieci Wi-Fi co komputer: `http://<adres-IP-komputera>:3001`. Zapora Windows może blokować
+  port 3001, wtedy trzeba ją odblokować dla Node.js.
+- Z dowolnego miejsca: tymczasowy link HTTPS z tunelu (sekcja niżej).
+
+**Ikona na ekranie głównym:** przez HTTPS (np. link z tunelu) można dodać aplikację do ekranu głównego:
+Android/Chrome → menu ⋮ → *Dodaj do ekranu głównego*; iPhone/Safari → *Udostępnij* → *Do ekranu początkowego*.
+Uruchamia się wtedy jak zwykła aplikacja: z ikoną, bez paska adresu przeglądarki.
+
+Na komputerze widok telefonu można podejrzeć w przeglądarce: F12, a potem Ctrl+Shift+M.
+
 ## Tymczasowy link HTTPS (np. do pokazania)
 
 Wymaga `cloudflared` (`winget install Cloudflare.cloudflared`). W dwóch terminalach:

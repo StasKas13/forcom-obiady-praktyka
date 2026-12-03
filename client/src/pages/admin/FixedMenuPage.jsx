@@ -2,14 +2,14 @@ import { useState } from 'react';
 import {
   Alert, Button, Card, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, FormControlLabel,
   IconButton, InputLabel, MenuItem, Select, Stack, Switch, Table, TableBody, TableCell, TableContainer, TableHead,
-  TableRow, TextField, Tooltip,
+  TableRow, TextField, Tooltip, Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { api } from '../../api.js';
 import { useNotify } from '../../notify.jsx';
-import { ConfirmDialog, Loading, PageHeader, useLoad } from '../../components/common.jsx';
+import { ConfirmDialog, Loading, PageHeader, RowCard, useIsMobile, useLoad } from '../../components/common.jsx';
 import { DAY_NAMES } from '../../dates.js';
 
 const PARITY = { all: 'Zawsze', even: 'Parzyste', odd: 'Nieparzyste' };
@@ -17,6 +17,7 @@ const weekdayLabel = (w) => (w ? DAY_NAMES[w - 1] : 'Codziennie');
 
 function FixedDialog({ item, suppliers, onClose, onSaved }) {
   const notify = useNotify();
+  const mobile = useIsMobile();
   const [form, setForm] = useState(() => ({
     supplierId: item?.supplierId ?? suppliers[0]?.id ?? '',
     description: item?.description ?? '',
@@ -40,7 +41,7 @@ function FixedDialog({ item, suppliers, onClose, onSaved }) {
   };
 
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="sm">
+    <Dialog open onClose={onClose} fullWidth maxWidth="sm" fullScreen={mobile}>
       <DialogTitle>{item?.id ? 'Edytuj danie stałe' : 'Nowe danie stałe'}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
@@ -91,6 +92,7 @@ function FixedDialog({ item, suppliers, onClose, onSaved }) {
 
 export default function FixedMenuPage() {
   const notify = useNotify();
+  const mobile = useIsMobile();
   const { data, loading, error, reload } = useLoad(async () => {
     const [items, suppliers] = await Promise.all([api('/admin/menu/fixed'), api('/admin/suppliers')]);
     return { items: items.items, suppliers: suppliers.suppliers };
@@ -118,7 +120,31 @@ export default function FixedMenuPage() {
       </PageHeader>
       {error && <Alert severity="error">{error.message}</Alert>}
       {data && data.suppliers.length === 0 && <Alert severity="info" sx={{ mb: 2 }}>Najpierw dodaj dostawcę.</Alert>}
-      {loading && !data ? <Loading /> : data && (
+      {loading && !data ? <Loading /> : data && mobile ? (
+        <Stack spacing={1}>
+          {data.items.map((m) => (
+            <RowCard
+              key={m.id}
+              title={m.description}
+              meta={`${m.supplier} · ${m.category === 'soup' ? 'zupa' : 'danie główne'}`}
+              muted={!m.active}
+              actions={(
+                <>
+                  <IconButton onClick={() => setEditing(m)} aria-label="edytuj"><EditIcon /></IconButton>
+                  <IconButton onClick={() => setDeleting(m)} aria-label="usuń"><DeleteIcon /></IconButton>
+                </>
+              )}
+            >
+              <Stack direction="row" spacing={0.5} useFlexGap sx={{ mt: 1, flexWrap: 'wrap' }}>
+                <Chip label={weekdayLabel(m.weekday)} size="small" variant="outlined" />
+                <Chip label={`tygodnie: ${PARITY[m.weekParity].toLowerCase()}`} size="small" variant="outlined" />
+                {!m.active && <Chip label="wyłączone" size="small" />}
+              </Stack>
+            </RowCard>
+          ))}
+          {data.items.length === 0 && <Typography color="text.secondary" align="center" sx={{ py: 4 }}>Brak dań stałych</Typography>}
+        </Stack>
+      ) : data && (
         <Card>
           <TableContainer>
             <Table size="small">

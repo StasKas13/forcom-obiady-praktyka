@@ -1,11 +1,33 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle,
-  IconButton, Stack, ToggleButton, ToggleButtonGroup, Typography,
+  Box, Button, Card, CardContent, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText,
+  DialogTitle, IconButton, Stack, ToggleButton, ToggleButtonGroup, Typography, useMediaQuery, useTheme,
 } from '@mui/material';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { addDays, currentWeekStart, formatDate, nextWeekStart } from '../dates.js';
+
+/** Telefon (ekran węższy niż 600 px) – tabele zamieniamy wtedy na karty, okna dialogowe na pełny ekran. */
+export function useIsMobile() {
+  const theme = useTheme();
+  return useMediaQuery(theme.breakpoints.down('sm'), { noSsr: true });
+}
+
+/** Jeden wiersz tabeli w wersji na telefon: tytuł, szary opis, dowolna treść i przyciski akcji po prawej. */
+export function RowCard({ title, meta, children, actions, highlighted = false, muted = false }) {
+  return (
+    <Card sx={{ opacity: muted ? 0.55 : 1, borderColor: highlighted ? 'primary.main' : undefined }}>
+      <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 }, display: 'flex', gap: 1, alignItems: 'flex-start' }}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography sx={{ fontWeight: 500 }}>{title}</Typography>
+          {meta && <Typography variant="body2" color="text.secondary" sx={{ wordBreak: 'break-word' }}>{meta}</Typography>}
+          {children}
+        </Box>
+        {actions && <Stack direction="row" sx={{ flexShrink: 0, mt: -0.5, mr: -1 }}>{actions}</Stack>}
+      </CardContent>
+    </Card>
+  );
+}
 
 export function PageHeader({ title, subtitle, children }) {
   return (

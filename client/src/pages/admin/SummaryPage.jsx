@@ -8,10 +8,71 @@ import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import DeleteIcon from '@mui/icons-material/Delete';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import AddIcon from '@mui/icons-material/Add';
+import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import { api } from '../../api.js';
 import { useNotify } from '../../notify.jsx';
-import { Loading, PageHeader, useLoad, WeekPicker } from '../../components/common.jsx';
+import { Loading, PageHeader, useIsMobile, useLoad, WeekPicker } from '../../components/common.jsx';
 import { addDays, dayName, formatDate, nextWeekStart } from '../../dates.js';
+
+// Na telefonie w tabeli zostają tylko kolumny „Danie” i „Razem”.
+const HIDE_ON_PHONE = { display: { xs: 'none', sm: 'table-cell' } };
+
+/**
+ * Eksport do Excela: osobny plik dla każdego dostawcy, bez danych osobowych
+ * (arkusz na każdy dzień, kolumny Danie | Ilość | Piętro). Domyślnie wybrany tydzień, maks. ok. 3 miesiące.
+ * Plik generuje serwer; zwykły link wystarcza, bo przeglądarka wysyła ciasteczko sesji.
+ */
+function ExportCard({ weekStart }) {
+  const [range, setRange] = useState({ from: weekStart, to: addDays(weekStart, 4) });
+  const error = !range.from || !range.to ? 'Podaj obie daty.'
+    : range.to < range.from ? 'Data „do” jest wcześniejsza niż „od”.'
+      : addDays(range.from, 92) < range.to ? 'Maksymalnie 3 miesiące w jednym pliku.' : '';
+  const query = `from=${range.from}&to=${range.to}`;
+  const suppliers = useLoad(
+    async () => (error ? [] : (await api(`/admin/export/suppliers?${query}`)).suppliers),
+    [query, error],
+  );
+  return (
+    <Card>
+      <CardContent>
+        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'flex-start' } }}>
+          <Box sx={{ flex: 1 }}>
+            <Typography sx={{ fontWeight: 600 }}>Eksport do Excela – plik dla każdego dostawcy</Typography>
+            <Typography variant="body2" color="text.secondary">
+              Bez danych osobowych: dla każdego dnia osobny arkusz z kolumnami Danie, Ilość, Piętro.
+            </Typography>
+          </Box>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
+            <TextField type="date" label="Od" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })}
+              slotProps={{ inputLabel: { shrink: true } }} error={!!error} />
+            <TextField type="date" label="Do" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })}
+              slotProps={{ inputLabel: { shrink: true } }} error={!!error} helperText={error || ' '} />
+          </Stack>
+        </Stack>
+        {!error && (
+          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mt: 1 }}>
+            {suppliers.loading && !suppliers.data && <Typography variant="body2" color="text.secondary">Wczytywanie…</Typography>}
+            {suppliers.data?.length === 0 && (
+              <Typography variant="body2" color="text.secondary">Brak zamówień w wybranym okresie.</Typography>
+            )}
+            {suppliers.data?.map((s) => (
+              <Button
+                key={s.id}
+                variant="outlined"
+                startIcon={<FileDownloadIcon />}
+                component="a"
+                href={`/api/admin/export?supplierId=${s.id}&${query}`}
+                sx={{ textTransform: 'none' }}
+              >
+                {s.name} ({s.portions} porcji)
+              </Button>
+            ))}
+          </Stack>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
 /** Tekst zamówienia do wklejenia w mail do restauracji. */
 function orderText(supplier, weekStart) {
@@ -114,6 +175,7 @@ function DefaultPortions({ weekStart, portions, onChanged }) {
 }
 
 export default function SummaryPage() {
+  const mobile = useIsMobile();
   const notify = useNotify();
   const [weekStart, setWeekStart] = useState(nextWeekStart());
   const { data, loading, error, reload } = useLoad(() => api(`/admin/summary?week=${weekStart}`), [weekStart]);
@@ -141,6 +203,7 @@ export default function SummaryPage() {
               Zamówienia na ten tydzień są jeszcze otwarte – liczby mogą się zmienić. Zamknij je w „Stan zamówień”.
             </Alert>
           )}
+          <ExportCard key={weekStart} weekStart={weekStart} />
           <DefaultPortions weekStart={weekStart} portions={data.defaultPortions} onChanged={reload} />
           {data.suppliers.length === 0 && (
             <Card><CardContent><Typography color="text.secondary">Brak zamówień w tym tygodniu.</Typography></CardContent></Card>
@@ -161,15 +224,15 @@ export default function SummaryPage() {
                   <TableHead>
                     <TableRow>
                       <TableCell>Danie</TableCell>
-                      <TableCell align="right">Pracownicy</TableCell>
-                      <TableCell align="right">Dodatkowe</TableCell>
+                      <TableCell align="right" sx={HIDE_ON_PHONE}>Pracownicy</TableCell>
+                      <TableCell align="right" sx={HIDE_ON_PHONE}>Dodatkowe</TableCell>
                       <TableCell align="right">Razem</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {s.days.filter((d) => d.items.length > 0).map((d) => [
                       <TableRow key={d.date} sx={{ bgcolor: 'action.hover' }}>
-                        <TableCell colSpan={3}><b>{dayName(d.date)}</b> {formatDate(d.date)}</TableCell>
+                        <TableCell colSpan={mobile ? 1 : 3}><b>{dayName(d.date)}</b> {formatDate(d.date)}</TableCell>
                         <TableCell align="right"><b>{d.total}</b></TableCell>
                       </TableRow>,
                       ...d.items.map((i) => (
@@ -178,8 +241,8 @@ export default function SummaryPage() {
                             {i.description}
                             {i.category === 'soup' && <Chip label="zupa" size="small" variant="outlined" sx={{ ml: 1, height: 20 }} />}
                           </TableCell>
-                          <TableCell align="right">{i.ordered}</TableCell>
-                          <TableCell align="right">{i.extra || ''}</TableCell>
+                          <TableCell align="right" sx={HIDE_ON_PHONE}>{i.ordered}</TableCell>
+                          <TableCell align="right" sx={HIDE_ON_PHONE}>{i.extra || ''}</TableCell>
                           <TableCell align="right">{i.total}</TableCell>
                         </TableRow>
                       )),

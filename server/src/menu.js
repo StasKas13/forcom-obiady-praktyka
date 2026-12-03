@@ -1,5 +1,6 @@
 import { db } from './db.js';
 import { defaultDeadline, isoWeekNumber, nowLocal, weekDays, weekdayOf } from './dates.js';
+import { holidayName } from './holidays.js';
 
 export function getWeek(weekStart) {
   const row = db.prepare('SELECT deadline FROM weeks WHERE week_start = ?').get(weekStart);
@@ -43,6 +44,9 @@ export function menuForDates(dates) {
     ORDER BY s.name COLLATE NOCASE, m.position, m.id`).all();
 
   return dates.map((date) => {
+    // Święto państwowe: nie zamawiamy – brak dań do wyboru (także stałych).
+    const holiday = holidayName(date);
+    if (holiday) return { date, holiday, mains: [], soups: [] };
     const items = [
       ...weekly.filter((i) => i.date === date),
       ...fixed.filter((i) => isFixedAvailable(i, date)),
@@ -56,6 +60,7 @@ export function menuForDates(dates) {
     }));
     return {
       date,
+      holiday: null,
       mains: items.filter((i) => i.category === 'main'),
       soups: items.filter((i) => i.category === 'soup'),
     };

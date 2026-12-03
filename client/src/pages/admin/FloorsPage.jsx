@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import {
-  Alert, Box, Button, Card, CardContent, CardHeader, Chip, Divider, IconButton, Stack, Table, TableBody,
-  TableCell, TableHead, TableRow, TextField, Typography,
+  Alert, Box, Button, Card, CardContent, CardHeader, Chip, Divider, IconButton, Stack, TextField, Typography,
 } from '@mui/material';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import PrintIcon from '@mui/icons-material/Print';
 import { api } from '../../api.js';
 import { Loading, PageHeader, useLoad } from '../../components/common.jsx';
+import OrderPeopleList from '../../components/OrderPeopleList.jsx';
 import { dayName, formatDate, nearestWorkday, shiftWorkday } from '../../dates.js';
 
 export default function FloorsPage() {
@@ -21,7 +21,14 @@ export default function FloorsPage() {
           <IconButton onClick={() => setDate(shiftWorkday(date, -1))} aria-label="poprzedni dzień"><ChevronLeftIcon /></IconButton>
           <TextField type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
           <IconButton onClick={() => setDate(shiftWorkday(date, 1))} aria-label="następny dzień"><ChevronRightIcon /></IconButton>
-          <Button variant="outlined" startIcon={<PrintIcon />} onClick={() => window.print()} sx={{ ml: 1 }}>Drukuj</Button>
+          <Button
+            variant="outlined"
+            startIcon={<PrintIcon />}
+            onClick={() => window.print()}
+            sx={{ ml: 1, display: { xs: 'none', sm: 'inline-flex' } }}
+          >
+            Drukuj
+          </Button>
         </Stack>
       </PageHeader>
 
@@ -42,7 +49,8 @@ export default function FloorsPage() {
             </CardContent>
           </Card>
 
-          {data.floors.length === 0 && (
+          {data.holiday && <Alert severity="info">Święto: {data.holiday} – tego dnia nie zamawiamy obiadów.</Alert>}
+          {data.floors.length === 0 && !data.holiday && (
             <Alert severity="info">Brak zamówień na ten dzień.</Alert>
           )}
 
@@ -66,28 +74,7 @@ export default function FloorsPage() {
                   ))}
                 </Box>
                 <Divider />
-                <Box sx={{ overflowX: 'auto' }}>
-                  <Table size="small">
-                    <TableHead>
-                      <TableRow>
-                        <TableCell>Nazwisko i imię</TableCell>
-                        <TableCell>Pokój</TableCell>
-                        <TableCell>Danie główne</TableCell>
-                        <TableCell>Zupa</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {f.people.map((p, i) => (
-                        <TableRow key={i}>
-                          <TableCell sx={{ whiteSpace: 'nowrap' }}>{p.lastName} {p.firstName}</TableCell>
-                          <TableCell>{p.room}</TableCell>
-                          <TableCell>{p.main ?? '—'}</TableCell>
-                          <TableCell>{p.soup ?? '—'}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </Box>
+                <OrderPeopleList people={f.people} showRoom />
               </CardContent>
             </Card>
           ))}

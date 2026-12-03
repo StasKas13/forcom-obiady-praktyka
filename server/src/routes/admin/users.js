@@ -79,7 +79,10 @@ router.delete('/:id', (req, res) => {
   const id = reqInt(req.params.id, 'id', 1, Number.MAX_SAFE_INTEGER);
   getUser(id);
   if (id === req.user.id) throw badRequest('Nie możesz usunąć własnego konta.');
-  const { n } = db.prepare('SELECT COUNT(*) AS n FROM orders WHERE user_id = ?').get(id);
+  const { n } = db.prepare(`SELECT (SELECT COUNT(*) FROM orders WHERE user_id = ?)
+                                 + (SELECT COUNT(*) FROM giveaways WHERE claimed_by = ?)
+                                 + (SELECT COUNT(*) FROM surplus_claims WHERE user_id = ?)
+                                 + (SELECT COUNT(*) FROM surplus_meals WHERE created_by = ?) AS n`).get(id, id, id, id);
   if (n > 0) {
     db.prepare('UPDATE users SET active = 0 WHERE id = ?').run(id);
     db.prepare('DELETE FROM sessions WHERE user_id = ?').run(id);

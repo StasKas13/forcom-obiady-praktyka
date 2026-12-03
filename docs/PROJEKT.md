@@ -71,6 +71,60 @@ problem, admin usuwa takie konto, a właściciel zakłada je ponownie. Rozważan
 (firma ma Google Workspace), ale na razie zostajemy przy samych mailach i hasłach. Do ewentualnego powrotu
 potrzebny będzie OAuth Client ID z firmowego Google Cloud.
 
+## Tryb „Karty” (przesuwanie jak w Tinderze)
+
+Na stronach „Zamów obiad” i „Zamówienia innych” jest przełącznik **Karty / Lista**. Wybór jest zapamiętany
+w przeglądarce; na telefonie domyślne są karty, na komputerze lista.
+
+- **Zamawianie:** jedna karta = jedno danie. Przesunięcie w prawo (♥ „Biorę”) wybiera danie, w lewo (✕ „Dalej”)
+  pokazuje następne. Kolejność: dania główne dnia → zupy dnia → następny dzień → podsumowanie tygodnia.
+  Przyciski „Bez dania” / „Bez zupy”, chipy Pn–Pt do przeskakiwania między dniami. Nic nie jest zapisywane
+  do kliknięcia „Zapisz” (ten sam zapis i te same reguły co w liście).
+- **Zamówienia kolegów:** jedna karta = jedna osoba z Twojego piętra i jej zamówienie. W prawo („Też to biorę”)
+  od razu zamawia to samo na ten dzień (zwykły zapis zamówienia, z tymi samymi regułami i terminem).
+- Obsługa palcem i myszą (Pointer Events, bez dodatkowych bibliotek), przyciskami ✕/♥ i strzałkami ←/→.
+
+## Katalog dań (powtórki zamiast nowych dań)
+
+Każde danie dostawcy istnieje w katalogu (`dishes`) **raz**. Pozycja menu na konkretny dzień (`menu_items`)
+tylko na nie wskazuje (`dish_id`). Przy zapisie menu nazwa jest porównywana po normalizacji (małe litery,
+pojedyncze spacje, bez kropki na końcu). „pierogi  RUSKIE.” w kolejnym tygodniu to to samo danie co
+„Pierogi ruskie” sprzed tygodnia i dostaje nazwę z katalogu, czyli pisownię z pierwszego wystąpienia.
+Stałe menu korzysta z tego samego katalogu.
+
+W edytorze „Zmienne menu” pola podpowiadają dania z katalogu dostawcy, a pod każdym polem widać
+„znane danie · było w menu N×” albo „nowe danie”. Po zapisie komunikat mówi, ile dań było znanych, a ile nowych.
+Stare pozycje menu (sprzed katalogu) są łączone z katalogiem automatycznie przy starcie serwera.
+
+## „Nie zjem – oddaję” (obiady do wzięcia)
+
+1. Osoba z zamówieniem, która wie, że nie zje, klika na karcie dnia **„Nie zjem – oddaję”**. Działa to od dziś
+   wzwyż i tylko po terminie zamówień. Przed terminem wystarczy zmienić albo usunąć zamówienie.
+2. Obiad pojawia się w zakładce **„Obiady do wzięcia”** u wszystkich, **z każdego piętra**, z miejscem
+   odbioru (piętro i pokój oddającego) i przyciskiem **„Biorę”**. To różni się od „Zamówień innych”, gdzie
+   widać tylko własne piętro. Na pozostałych stronach jest krótki pasek „Są obiady do wzięcia (N) → Zobacz”,
+   przy zakładce w menu jest licznik, a na telefonie kropka na ikonie ☰. Gdy pojawi się coś nowego, wyskakuje
+   powiadomienie. Aplikacja sprawdza nowości co 30 s i po powrocie do karty przeglądarki.
+3. Kto pierwszy kliknie „Biorę”, ten **zaklepuje** obiad. Serwer pilnuje tego jednym zapytaniem z warunkiem
+   `status = 'available'`. Spóźnieni dostają „Ktoś był szybszy”.
+4. Zaklepujący widzi „Zaklepany! Odbiór: piętro …”, a oddający „Twój obiad zaklepał(a) X”.
+   Dopóki nikt nie zaklepał, oddający może kliknąć „Jednak jem”.
+
+Zamówienie formalnie zostaje na osobie oddającej, bo dostawca przywozi je na jej piętro. Raport „Na piętro”
+pokazuje przy niej „oddaje – do wzięcia” albo „oddany → Imię Nazwisko (piętro X)”, żeby wiadomo było,
+kto odbierze obiad.
+
+## Obiady z górki
+
+Admin w zakładce „Obiady do wzięcia” dodaje nadwyżkę do rozdania, np. dodatkowe porcje od dostawcy. Podaje
+dzień, danie (z podpowiedziami z menu tego dnia albo dowolny opis), **liczbę porcji**, miejsce odbioru
+i opcjonalną notatkę. Pozycja pojawia się u wszystkich w sekcji „Z górki”, z paskiem „Zostało X z Y porcji”.
+
+- Każdy może zaklepać **jedną porcję** z danej pozycji. Gdy porcje się skończą, pojawia się „Wszystko rozdane”.
+- „Rezygnuję” oddaje porcję z powrotem do puli.
+- Admin widzi, kto zaklepał („Zaklepali: …”). Nie może zmniejszyć liczby porcji poniżej liczby zaklepanych.
+  Może usunąć pozycję, np. gdy dodał ją przez pomyłkę.
+
 ## Zamówienia innych
 
 Każdy zalogowany pracownik ma stronę „Zamówienia innych”: wybiera dzień i widzi, kto **z jego piętra** co zamówił
@@ -78,6 +132,34 @@ Każdy zalogowany pracownik ma stronę „Zamówienia innych”: wybiera dzień 
 pięter nie widać. Ograniczenie jest po stronie serwera (`GET /api/orders/day` zwraca tylko piętro zalogowanej
 osoby), więc nie da się go obejść ręcznym zapytaniem. Całą firmę widzi admin w raporcie „Na piętro”.
 Strona nie pokazuje e-maili ani numerów pokojów. Zamówienia są widoczne od razu po zapisaniu, także przed terminem.
+
+## Eksport do Excela
+
+W „Podsumowaniu” admin pobiera **osobny plik `.xlsx` dla każdego dostawcy**, który ma zamówienia w wybranym okresie
+(domyślnie wybrany tydzień, maksymalnie ok. 3 miesiące). Każdy dostawca ma swój przycisk z liczbą porcji.
+
+- **Bez danych osobowych:** w pliku nie ma nazwisk, e-maili, pokojów ani loginów. Plik można wysłać restauracji.
+- **Arkusz na każdy dzień** (np. „poniedziałek 07.12”) z trzema kolumnami: **Danie | Ilość | Piętro**,
+  posortowany po piętrze. Dodatkowe porcje admina mają w kolumnie „Piętro” wpis „dodatkowe porcje”.
+- Pliki generuje serwer: `GET /api/admin/export/suppliers?from&to` zwraca listę dostawców,
+  `GET /api/admin/export?supplierId&from&to` zwraca plik. Używana jest biblioteka `exceljs`.
+
+## Święta państwowe
+
+W polskie święta państwowe (dni ustawowo wolne) **nie da się zamawiać**. Aplikacja liczy je sama
+(`server/src/holidays.js`), bez konfiguracji:
+- **stałe:** 1.01, 6.01, 1.05, 3.05, 15.08, 1.11, 11.11, 24.12 (od 2025 r.), 25.12, 26.12,
+- **ruchome:** Wielkanoc i Poniedziałek Wielkanocny, Zielone Świątki, Boże Ciało (liczone od daty Wielkanocy).
+
+W taki dzień:
+- menu nie ma dań, także stałych, a serwer odrzuca zamówienie z komunikatem „to święto”,
+- pracownik widzi kartę „Święto: …”, a licznik „zamówione dni: X / N” pomija święta,
+- admin nie zapisze menu na święto, dania rozpoznane z maila na ten dzień są pomijane z ostrzeżeniem,
+  a obiadów z górki na święto nie da się dodać,
+- raporty pokazują, że to święto.
+
+Dodatkowe dni wolne firmy (np. „długi weekend”) nie są obsługiwane, ale można je dopisać jako listę
+w pliku albo w panelu admina.
 
 ## Termin zamówień
 
@@ -129,8 +211,12 @@ Wszystko jest darmowe i działa lokalnie (wyjątek: opcjonalny tryb Claude przez
 users            id, login, first_name, last_name, email, floor, room, role, password_hash, active
 sessions         token, user_id, expires_at
 suppliers        id, name, email, phone, active
-menu_items       id, supplier_id, description, category [main|soup], menu_type [weekly|fixed],
+dishes           id, supplier_id, category, name, name_key   -- katalog: jedno danie dostawcy = jeden rekord
+menu_items       id, supplier_id, dish_id, description, category [main|soup], menu_type [weekly|fixed],
                  date (weekly), weekday (fixed: NULL = codziennie), week_parity [all|even|odd], position, active
+giveaways        id, user_id, date, status [available|claimed], claimed_by, created_at, claimed_at
+surplus_meals    id, date, description, quantity, pickup, note, created_by   -- obiady z górki (admin)
+surplus_claims   surplus_id, user_id, claimed_at                             -- jedna porcja na osobę
 weeks            week_start, deadline            -- termin ustawiony przez admina
 orders           user_id, date, main_item_id, soup_item_id   -- PK (user_id, date)
 default_portions date, menu_item_id, quantity

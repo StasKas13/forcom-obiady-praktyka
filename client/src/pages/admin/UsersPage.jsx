@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  Alert, Button, Card, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, FormControlLabel,
+  Alert, Box, Button, Card, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, FormControlLabel,
   IconButton, InputAdornment, InputLabel, MenuItem, Radio, RadioGroup, Select, Stack, Switch, Table, TableBody,
   TableCell, TableContainer, TableHead, TableRow, TextField, Tooltip, Typography,
 } from '@mui/material';
@@ -11,12 +11,13 @@ import SearchIcon from '@mui/icons-material/Search';
 import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { useNotify } from '../../notify.jsx';
-import { ConfirmDialog, Loading, PageHeader, useLoad } from '../../components/common.jsx';
+import { ConfirmDialog, Loading, PageHeader, RowCard, useIsMobile, useLoad } from '../../components/common.jsx';
 
 const EMPTY = { login: '', firstName: '', lastName: '', email: '', floor: 0, room: '', role: 'user', active: true, password: '', repeat: '' };
 
 function UserDialog({ user, onClose, onSaved }) {
   const notify = useNotify();
+  const mobile = useIsMobile();
   const isNew = !user?.id;
   const [form, setForm] = useState(() => (isNew
     ? EMPTY
@@ -39,7 +40,7 @@ function UserDialog({ user, onClose, onSaved }) {
   };
 
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="sm">
+    <Dialog open onClose={onClose} fullWidth maxWidth="sm" fullScreen={mobile}>
       <DialogTitle>{isNew ? 'Dodaj użytkownika' : `Edytuj: ${user.firstName} ${user.lastName}`}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
@@ -110,6 +111,7 @@ function UserDialog({ user, onClose, onSaved }) {
 export default function UsersPage() {
   const notify = useNotify();
   const { user: me } = useAuth();
+  const mobile = useIsMobile();
   const { data, loading, error, reload } = useLoad(() => api('/admin/users'), []);
   const allowed = useLoad(() => api('/admin/users/allowed-emails'), []);
   const [floor, setFloor] = useState('all');
@@ -165,10 +167,10 @@ export default function UsersPage() {
       </Stack>
 
       {allowed.data && (
-        <Alert severity="info" sx={{ mb: 2 }}>
+        <Alert severity="info" sx={{ mb: 2, '& .MuiAlert-message': { overflow: 'visible', minWidth: 0 } }}>
           <Typography variant="body2">
             Samodzielnie konto może założyć <b>{allowed.data.count}</b> {allowed.data.count === 1 ? 'adres' : 'adresów'} z pliku{' '}
-            <code>{allowed.data.file}</code> (jeden e-mail w linii, zmiany działają od razu). Nowe konta mają typ „zwykły”.
+            <Box component="code" sx={{ wordBreak: 'break-all' }}>{allowed.data.file}</Box> (jeden e-mail w linii, zmiany działają od razu). Nowe konta mają typ „zwykły”.
           </Typography>
           {allowed.data.withoutAccount.length > 0 && (
             <Typography variant="body2" sx={{ mt: 0.5 }}>
@@ -178,7 +180,32 @@ export default function UsersPage() {
         </Alert>
       )}
       {error && <Alert severity="error">{error.message}</Alert>}
-      {loading && !data ? <Loading /> : (
+      {loading && !data ? <Loading /> : mobile ? (
+        <Stack spacing={1}>
+          {filtered.map((u) => (
+            <RowCard
+              key={u.id}
+              title={`${u.lastName} ${u.firstName}`}
+              meta={u.email || u.login}
+              muted={!u.active}
+              actions={(
+                <>
+                  <IconButton onClick={() => setEditing(u)} aria-label="edytuj"><EditIcon /></IconButton>
+                  <IconButton disabled={u.id === me.id} onClick={() => setDeleting(u)} aria-label="usuń"><DeleteIcon /></IconButton>
+                </>
+              )}
+            >
+              <Stack direction="row" spacing={0.5} useFlexGap sx={{ mt: 1, flexWrap: 'wrap' }}>
+                <Chip label={`Piętro ${u.floor}`} size="small" />
+                {u.room && <Chip label={`pok. ${u.room}`} size="small" variant="outlined" />}
+                {u.role === 'admin' && <Chip label="admin" size="small" color="primary" />}
+                {!u.active && <Chip label="nieaktywny" size="small" />}
+              </Stack>
+            </RowCard>
+          ))}
+          {filtered.length === 0 && <Typography color="text.secondary" align="center" sx={{ py: 4 }}>Brak użytkowników</Typography>}
+        </Stack>
+      ) : (
         <Card>
           <TableContainer>
             <Table size="small">

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  AppBar, Box, Chip, Divider, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText,
+  AppBar, Badge, Box, Chip, Divider, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText,
   ListSubheader, Toolbar, Tooltip, Typography, useMediaQuery, useTheme,
 } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
@@ -9,6 +9,7 @@ import LogoutIcon from '@mui/icons-material/Logout';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
 import KeyIcon from '@mui/icons-material/Key';
 import GroupsIcon from '@mui/icons-material/Groups';
+import VolunteerActivismIcon from '@mui/icons-material/VolunteerActivism';
 import FactCheckIcon from '@mui/icons-material/FactCheck';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import ApartmentIcon from '@mui/icons-material/Apartment';
@@ -17,12 +18,14 @@ import MenuBookIcon from '@mui/icons-material/MenuBook';
 import StorefrontIcon from '@mui/icons-material/Storefront';
 import PeopleIcon from '@mui/icons-material/People';
 import { useAuth } from '../auth.jsx';
+import { GiveawayBanner, TAKEAWAY_PATH, useGiveaways } from '../giveaways.jsx';
 
 const DRAWER_WIDTH = 260;
 
 const USER_NAV = [
   { to: '/', label: 'Zamów obiad', icon: <RestaurantIcon /> },
   { to: '/inni', label: 'Zamówienia innych', icon: <GroupsIcon /> },
+  { to: TAKEAWAY_PATH, label: 'Obiady do wzięcia', icon: <VolunteerActivismIcon />, badge: 'takeaway' },
   { to: '/haslo', label: 'Zmień hasło', icon: <KeyIcon /> },
 ];
 
@@ -42,6 +45,7 @@ export default function Layout({ children }) {
   const desktop = useMediaQuery(theme.breakpoints.up('md'), { noSsr: true });
   const [mobileOpen, setMobileOpen] = useState(false);
   const { pathname } = useLocation();
+  const { count: takeawayCount } = useGiveaways();
 
   const navList = (items) => items.map((item) => (
     <ListItemButton
@@ -52,7 +56,11 @@ export default function Layout({ children }) {
       onClick={() => setMobileOpen(false)}
       sx={{ borderRadius: 2, mx: 1, '&.Mui-selected': { color: 'primary.main', '& .MuiListItemIcon-root': { color: 'primary.main' } } }}
     >
-      <ListItemIcon sx={{ minWidth: 40 }}>{item.icon}</ListItemIcon>
+      <ListItemIcon sx={{ minWidth: 40 }}>
+        {item.badge === 'takeaway'
+          ? <Badge badgeContent={takeawayCount} color="success">{item.icon}</Badge>
+          : item.icon}
+      </ListItemIcon>
       <ListItemText primary={item.label} />
     </ListItemButton>
   ));
@@ -76,7 +84,7 @@ export default function Layout({ children }) {
         <Toolbar>
           {!desktop && (
             <IconButton color="inherit" edge="start" onClick={() => setMobileOpen(true)} sx={{ mr: 1 }} aria-label="menu">
-              <MenuIcon />
+              <Badge variant="dot" color="success" invisible={!takeawayCount}><MenuIcon /></Badge>
             </IconButton>
           )}
           <Typography variant="h6" sx={{ fontFamily: 'Georgia, serif', fontWeight: 400, letterSpacing: 0.5 }}>
@@ -115,6 +123,7 @@ export default function Layout({ children }) {
 
       <Box component="main" sx={{ flexGrow: 1, minWidth: 0, p: { xs: 2, sm: 3 } }}>
         <Toolbar className="no-print" />
+        <GiveawayBanner />
         {children}
       </Box>
     </Box>

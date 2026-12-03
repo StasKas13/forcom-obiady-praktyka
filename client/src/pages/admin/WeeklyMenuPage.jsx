@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
-  Alert, Box, Button, Card, CardContent, CardHeader, CircularProgress, FormControl, IconButton, InputLabel, MenuItem, Select,
+  Alert, Autocomplete, Box, Button, Card, CardContent, CardHeader, CircularProgress, FormControl, IconButton, InputLabel,
+  MenuItem, Select,
   Stack, TextField, Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
@@ -13,24 +14,50 @@ import { useNotify } from '../../notify.jsx';
 import { Loading, PageHeader, useLoad, WeekPicker } from '../../components/common.jsx';
 import { dayName, formatDate, nextWeekStart } from '../../dates.js';
 
-function DishList({ label, items, onChange, addLabel }) {
+/** Ta sama normalizacja co na serwerze (dishes.js): „ Pierogi  ruskie.” = „pierogi ruskie”. */
+const dishKey = (name) => String(name).normalize('NFC').toLowerCase().replace(/\s+/g, ' ')
+  .replace(/\s*,\s*/g, ', ').replace(/[\s.]+$/, '').trim();
+
+/**
+ * Lista dań jednego dnia z podpowiedziami z katalogu dostawcy.
+ * Pod polem: „znane” (powtórka – zapisze się jako to samo danie) albo „nowe danie”.
+ */
+function DishList({ label, items, onChange, addLabel, catalog }) {
+  const byKey = new Map(catalog.map((d) => [dishKey(d.name), d]));
+  const set = (i, v) => onChange(items.map((x, j) => (j === i ? v : x)));
   return (
     <Box>
       <Typography variant="overline" color="text.secondary">{label}</Typography>
       <Stack spacing={1}>
-        {items.map((value, i) => (
-          <Stack key={i} direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-            <TextField
-              value={value}
-              fullWidth
-              multiline
-              onChange={(e) => onChange(items.map((v, j) => (j === i ? e.target.value : v)))}
-            />
-            <IconButton size="small" onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label="usuń">
-              <CloseIcon fontSize="small" />
-            </IconButton>
-          </Stack>
-        ))}
+        {items.map((value, i) => {
+          const known = value.trim() ? byKey.get(dishKey(value)) : null;
+          const helper = !value.trim() ? ' '
+            : known ? `znane danie${known.timesServed ? ` · było w menu ${known.timesServed}×` : ''}` : 'nowe danie';
+          return (
+            <Stack key={i} direction="row" spacing={0.5} sx={{ alignItems: 'flex-start' }}>
+              <Autocomplete
+                freeSolo
+                fullWidth
+                options={catalog.map((d) => d.name)}
+                value={value}
+                inputValue={value}
+                onChange={(e, v) => set(i, v ?? '')}
+                onInputChange={(e, v) => set(i, v)}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    multiline
+                    helperText={helper}
+                    slotProps={{ formHelperText: { sx: { color: known ? 'success.main' : value.trim() ? 'warning.main' : undefined, mt: 0.25 } } }}
+                  />
+                )}
+              />
+              <IconButton size="small" onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label="usuń" sx={{ mt: 0.5 }}>
+                <CloseIcon fontSize="small" />
+              </IconButton>
+            </Stack>
+          );
+        })}
         <Button size="small" startIcon={<AddIcon />} onClick={() => onChange([...items, ''])} sx={{ alignSelf: 'flex-start' }}>
           {addLabel}
         </Button>
@@ -62,6 +89,13 @@ export default function WeeklyMenuPage() {
     setWarnings([]);
   }, [menu.data]);
 
+  // Katalog dań dostawcy (powtórki z wcześniejszych tygodni) – do podpowiedzi i oznaczeń „znane / nowe”.
+  const catalog = useLoad(
+    async () => (supplierId ? (await api(`/admin/menu/dishes?supplierId=${supplierId}`)).dishes : []),
+    [supplierId],
+  );
+  const catalogFor = (category) => (catalog.data ?? []).filter((d) => d.category === category);
+
   const llm = useLoad(() => api('/admin/menu/weekly/llm-status'), []);
   const [parsing, setParsing] = useState(null); // 'basic' | 'ai' | null
 
@@ -83,10 +117,11 @@ export default function WeeklyMenuPage() {
   const save = async () => {
     setSaving(true);
     try {
-      await api('/admin/menu/weekly', { method: 'PUT', body: { weekStart, supplierId, days } });
-      notify('Menu zapisane.');
+      const r = await api('/admin/menu/weekly', { method: 'PUT', body: { weekStart, supplierId, days } });
+      notify(`Menu zapisane: ${r.dishes.reused} dań znanych z wcześniejszych menu, ${r.dishes.created} nowych.`);
       setText('');
       menu.reload();
+      catalog.reload();
     } catch (err) {
       notify(err.message, 'error');
     } finally {
@@ -171,7 +206,15 @@ export default function WeeklyMenuPage() {
           {menu.loading && !days ? <Loading /> : days && (
             <>
               <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))' }}>
-                {days.map((d) => (
+                {days.map((d) => (d.holiday ? (
+                  <Card key={d.date} sx={{ bgcolor: 'action.hover' }}>
+                    <CardHeader title={dayName(d.date)} subheader={formatDate(d.date)} sx={{ pb: 0 }} />
+                    <CardContent>
+                      <Typography sx={{ fontWeight: 600 }} color="secondary">Święto: {d.holiday}</Typography>
+                      <Typography variant="body2" color="text.secondary">Tego dnia nie ma menu i nie da się zamawiać.</Typography>
+                    </CardContent>
+                  </Card>
+                ) : (
                   <Card key={d.date}>
                     <CardHeader title={dayName(d.date)} subheader={formatDate(d.date)} sx={{ pb: 0 }} />
                     <CardContent>
@@ -180,18 +223,20 @@ export default function WeeklyMenuPage() {
                           label="Dania główne"
                           items={d.mains}
                           addLabel="Danie"
+                          catalog={catalogFor('main')}
                           onChange={(mains) => updateDay(d.date, { mains })}
                         />
                         <DishList
                           label="Zupa"
                           items={d.soups}
                           addLabel="Zupa"
+                          catalog={catalogFor('soup')}
                           onChange={(soups) => updateDay(d.date, { soups })}
                         />
                       </Stack>
                     </CardContent>
                   </Card>
-                ))}
+                )))}
               </Box>
               <Box>
                 <Button variant="contained" size="large" startIcon={<SaveIcon />} onClick={save} disabled={saving}>

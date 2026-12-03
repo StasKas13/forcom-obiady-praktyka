@@ -2,8 +2,10 @@ import { Router } from 'express';
 import { db } from '../../db.js';
 import { getWeek, menuForDates } from '../../menu.js';
 import { floorReport } from '../../floor-report.js';
-import { isLocalDateTime } from '../../dates.js';
-import { badRequest, reqDate, reqInt, reqWeek } from '../../util.js';
+import { holidayName } from '../../holidays.js';
+import { addDays, isLocalDateTime } from '../../dates.js';
+import { buildSupplierWorkbook, exportSuppliers } from '../../export.js';
+import { badRequest, HttpError, reqDate, reqInt, reqWeek } from '../../util.js';
 
 const router = Router();
 
@@ -39,7 +41,7 @@ router.get('/status', (req, res) => {
     FROM orders WHERE date BETWEEN ? AND ? GROUP BY date`).all(from, to);
   const perDay = week.days.map((date) => {
     const r = perDayRows.find((x) => x.date === date);
-    return { date, people: r?.people ?? 0, mains: r?.mains ?? 0, soups: r?.soups ?? 0 };
+    return { date, holiday: holidayName(date), people: r?.people ?? 0, mains: r?.mains ?? 0, soups: r?.soups ?? 0 };
   });
   const notOrdered = users.filter((u) => !ordered.has(u.id));
   res.json({
@@ -127,6 +129,37 @@ router.put('/default-portions', (req, res) => {
   db.prepare(`INSERT INTO default_portions (date, menu_item_id, quantity) VALUES (?, ?, ?)
               ON CONFLICT (date, menu_item_id) DO UPDATE SET quantity = excluded.quantity`).run(date, itemId, quantity);
   res.json({ ok: true });
+});
+
+/* ───────────── Eksport do Excela ───────────── */
+
+function exportRange(query) {
+  const from = reqDate(query.from, 'data „od”');
+  const to = reqDate(query.to, 'data „do”');
+  if (to < from) throw badRequest('Data „do” nie może być wcześniejsza niż „od”.');
+  if (addDays(from, 92) < to) throw badRequest('Maksymalnie 3 miesiące w jednym pliku.');
+  return { from, to };
+}
+
+/** GET /admin/export/suppliers?from&to → dostawcy z porcjami w okresie (po jednym pliku na dostawcę). */
+router.get('/export/suppliers', (req, res) => {
+  const { from, to } = exportRange(req.query);
+  res.json({ suppliers: exportSuppliers(from, to) });
+});
+
+/** GET /admin/export?supplierId&from&to → plik .xlsx dla dostawcy: arkusz na dzień, Danie | Ilość | Piętro. */
+router.get('/export', async (req, res) => {
+  const { from, to } = exportRange(req.query);
+  const supplierId = reqInt(req.query.supplierId, 'dostawca', 1, Number.MAX_SAFE_INTEGER);
+  const result = await buildSupplierWorkbook(supplierId, from, to);
+  if (!result) throw new HttpError(404, 'Nie ma takiego dostawcy.');
+  const base = `zamowienie_${result.supplier.name}_${from}_${to}`;
+  const ascii = base.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/Ł/g, 'L')
+    .replace(/[^A-Za-z0-9._-]+/g, '_');
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', `attachment; filename="${ascii}.xlsx"; filename*=UTF-8''${encodeURIComponent(`${base}.xlsx`)}`);
+  await result.workbook.xlsx.write(res);
+  res.end();
 });
 
 /* ───────────── Na piętro ───────────── */

@@ -5,6 +5,9 @@ import { fileURLToPath } from 'node:url';
 import './db.js';
 import { loadUser, requireAdmin, requireAuth } from './auth.js';
 import { HttpError } from './util.js';
+import { linkUnlinkedMenuItems } from './dishes.js';
+import giveawaysRoutes from './routes/giveaways.js';
+import surplusRoutes from './routes/admin/surplus.js';
 import authRoutes from './routes/auth.js';
 import orderRoutes from './routes/orders.js';
 import usersRoutes from './routes/admin/users.js';
@@ -15,6 +18,10 @@ import reportsRoutes from './routes/admin/reports.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export function createApp() {
+  // Stare pozycje menu (sprzed katalogu dań) i dane demo łączymy z katalogiem przy starcie.
+  const linked = linkUnlinkedMenuItems();
+  if (linked > 0 && !process.env.DB_FILE) console.log(`Połączono ${linked} pozycji menu z katalogiem dań.`);
+
   const app = express();
   // Tunel / reverse proxy łączy się z localhost i przekazuje prawdziwe IP oraz protokół (https).
   app.set('trust proxy', 'loopback');
@@ -34,7 +41,9 @@ export function createApp() {
   app.use('/api/admin/users', requireAdmin, usersRoutes);
   app.use('/api/admin/suppliers', requireAdmin, suppliersRoutes);
   app.use('/api/admin/menu', requireAdmin, menuRoutes);
+  app.use('/api/admin/surplus', requireAdmin, surplusRoutes);
   app.use('/api/admin', requireAdmin, reportsRoutes);
+  app.use('/api/giveaways', requireAuth, giveawaysRoutes);
   app.use('/api', requireAuth, orderRoutes);
   app.use('/api', (req, res) => res.status(404).json({ error: 'Nie znaleziono.' }));
 

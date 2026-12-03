@@ -105,6 +105,10 @@ test('pełny scenariusz: menu → zamówienia → raporty', async () => {
   assert.equal(r.body.floor, 10);
   assert.deepEqual(r.body.people.map((p) => p.firstName).sort(), ['jan', 'ola']);
   assert.equal(r.body.people.find((p) => p.firstName === 'jan').main, 'Pierogi');
+  // „Też to biorę” (karty): ola kopiuje zamówienie jana zwykłym zapisem zamówienia, po id dań z tej odpowiedzi
+  const janOrder = r.body.people.find((p) => p.firstName === 'jan');
+  assert.equal((await ola('PUT', '/orders', { weekStart: nextWeek, days: { [mon]: { mainId: janOrder.mainId, soupId: janOrder.soupId } } })).status, 200);
+  assert.equal((await ola('GET', `/orders?week=${nextWeek}`)).body.orders[mon].mainId, pierogi.id);
   assert.ok(r.body.people.every((p) => !('email' in p) && !('room' in p)), 'bez e-maili i pokojów');
   const ewa = client();
   await ewa('POST', '/auth/login', { login: 'ewa', password: 'haslo123' });
