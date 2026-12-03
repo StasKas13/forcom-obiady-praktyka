@@ -19,6 +19,7 @@ export async function api(path, { method = 'GET', body } = {}) {
     if (res.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('auth:expired'));
     const err = new Error(data?.error || `Błąd serwera (${res.status})`);
     err.status = res.status;
+    err.code = data?.code;
     throw err;
   }
   return data;

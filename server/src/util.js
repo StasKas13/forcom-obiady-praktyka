@@ -1,9 +1,11 @@
 import { isISODate, mondayOf } from './dates.js';
 
 export class HttpError extends Error {
-  constructor(status, message) {
+  /** code – opcjonalny kod dla frontendu, np. 'FIRST_LOGIN' */
+  constructor(status, message, code) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 

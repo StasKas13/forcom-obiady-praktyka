@@ -8,6 +8,7 @@ import MenuIcon from '@mui/icons-material/Menu';
 import LogoutIcon from '@mui/icons-material/Logout';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
 import KeyIcon from '@mui/icons-material/Key';
+import GroupsIcon from '@mui/icons-material/Groups';
 import FactCheckIcon from '@mui/icons-material/FactCheck';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import ApartmentIcon from '@mui/icons-material/Apartment';
@@ -21,6 +22,7 @@ const DRAWER_WIDTH = 260;
 
 const USER_NAV = [
   { to: '/', label: 'Zamów obiad', icon: <RestaurantIcon /> },
+  { to: '/inni', label: 'Zamówienia innych', icon: <GroupsIcon /> },
   { to: '/haslo', label: 'Zmień hasło', icon: <KeyIcon /> },
 ];
 

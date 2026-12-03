@@ -5,6 +5,7 @@ import Layout from './components/Layout.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import OrderPage from './pages/OrderPage.jsx';
 import ChangePasswordPage from './pages/ChangePasswordPage.jsx';
+import OthersOrdersPage from './pages/OthersOrdersPage.jsx';
 import UsersPage from './pages/admin/UsersPage.jsx';
 import SuppliersPage from './pages/admin/SuppliersPage.jsx';
 import FixedMenuPage from './pages/admin/FixedMenuPage.jsx';
@@ -29,6 +30,7 @@ export default function App() {
     <Layout>
       <Routes>
         <Route path="/" element={<OrderPage />} />
+        <Route path="/inni" element={<OthersOrdersPage />} />
         <Route path="/haslo" element={<ChangePasswordPage />} />
         {isAdmin && (
           <>

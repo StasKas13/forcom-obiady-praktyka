@@ -111,6 +111,7 @@ export default function UsersPage() {
   const notify = useNotify();
   const { user: me } = useAuth();
   const { data, loading, error, reload } = useLoad(() => api('/admin/users'), []);
+  const allowed = useLoad(() => api('/admin/users/allowed-emails'), []);
   const [floor, setFloor] = useState('all');
   const [search, setSearch] = useState('');
   const [showInactive, setShowInactive] = useState(false);
@@ -163,6 +164,19 @@ export default function UsersPage() {
         />
       </Stack>
 
+      {allowed.data && (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          <Typography variant="body2">
+            Samodzielnie konto może założyć <b>{allowed.data.count}</b> {allowed.data.count === 1 ? 'adres' : 'adresów'} z pliku{' '}
+            <code>{allowed.data.file}</code> (jeden e-mail w linii, zmiany działają od razu). Nowe konta mają typ „zwykły”.
+          </Typography>
+          {allowed.data.withoutAccount.length > 0 && (
+            <Typography variant="body2" sx={{ mt: 0.5 }}>
+              Jeszcze bez konta ({allowed.data.withoutAccount.length}): {allowed.data.withoutAccount.join(', ')}
+            </Typography>
+          )}
+        </Alert>
+      )}
       {error && <Alert severity="error">{error.message}</Alert>}
       {loading && !data ? <Loading /> : (
         <Card>

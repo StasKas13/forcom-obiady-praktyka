@@ -1,8 +1,15 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { addDays, mondayOf, nowLocal, today } from './dates.js';
 
 process.env.DB_FILE = ':memory:';
+// Lista dozwolonych e-maili dla testu rejestracji (BOM, komentarz, wielkie litery i spacje celowo).
+const allowedFile = path.join(os.tmpdir(), `obiady-test-maile-${process.pid}.txt`);
+fs.writeFileSync(allowedFile, '﻿# komentarz\nnowy.pracownik@forcom.com.pl\n\n   DRUGI@Forcom.com.pl  \n# wylaczony@forcom.com.pl\ntrzeci@forcom.com.pl\n');
+process.env.ALLOWED_EMAILS_FILE = allowedFile;
 const { createApp } = await import('./app.js');
 
 let server;
@@ -12,7 +19,10 @@ before(async () => {
   await new Promise((r) => server.once('listening', r));
   base = `http://localhost:${server.address().port}/api`;
 });
-after(() => server.close());
+after(() => {
+  server.close();
+  fs.rmSync(allowedFile, { force: true });
+});
 
 /** Minimalny klient trzymający ciasteczko sesji. */
 function client() {
@@ -89,6 +99,21 @@ test('pełny scenariusz: menu → zamówienia → raporty', async () => {
   assert.equal(floors.floors[0].people.length, 2);
   assert.deepEqual(floors.totals, { people: 2, mains: 1, soups: 2 });
 
+  // Zamówienia innych: pracownik widzi tylko swoje piętro, bez e-maili i pokojów
+  r = await ola('GET', `/orders/day?date=${mon}`); // ola: piętro 10, tak jak jan
+  assert.equal(r.status, 200);
+  assert.equal(r.body.floor, 10);
+  assert.deepEqual(r.body.people.map((p) => p.firstName).sort(), ['jan', 'ola']);
+  assert.equal(r.body.people.find((p) => p.firstName === 'jan').main, 'Pierogi');
+  assert.ok(r.body.people.every((p) => !('email' in p) && !('room' in p)), 'bez e-maili i pokojów');
+  const ewa = client();
+  await ewa('POST', '/auth/login', { login: 'ewa', password: 'haslo123' });
+  r = await ewa('GET', `/orders/day?date=${mon}`); // ewa: piętro 8 – zamówień z 10. piętra nie widzi
+  assert.equal(r.body.floor, 8);
+  assert.deepEqual(r.body.people, []);
+  assert.ok(!('floors' in r.body), 'brak danych z innych pięter w odpowiedzi');
+  assert.equal((await client()('GET', `/orders/day?date=${mon}`)).status, 401, 'tylko dla zalogowanych');
+
   // Stan zamówień: ewa i admin nie zamówili
   const status = (await admin('GET', `/admin/status?week=${nextWeek}`)).body;
   assert.equal(status.orderedCount, 2);
@@ -126,6 +151,58 @@ test('pełny scenariusz: menu → zamówienia → raporty', async () => {
 
   // Miniony tydzień jest zamknięty
   assert.equal((await jan('GET', `/orders?week=${lastWeek}`)).body.canEdit, false);
+});
+
+test('pierwsze logowanie e-mailem z listy dozwolonych', async () => {
+  const c = client();
+  const EMAIL = 'nowy.pracownik@forcom.com.pl';
+  const form = { email: EMAIL, firstName: 'Nowy', lastName: 'Pracownik', floor: 7, room: '701', password: 'tajne123' };
+
+  // Adres z listy bez konta → frontend dostaje sygnał „pierwsze logowanie”
+  let r = await c('POST', '/auth/login', { login: EMAIL, password: 'cokolwiek' });
+  assert.equal(r.status, 401);
+  assert.equal(r.body.code, 'FIRST_LOGIN');
+
+  // Logowanie adresem spoza listy mówi wprost, że trzeba poprosić o dopisanie (a nie „złe hasło”)
+  r = await c('POST', '/auth/login', { login: 'wylaczony@forcom.com.pl', password: 'x' });
+  assert.equal(r.status, 401);
+  assert.match(r.body.error, /nie ma na liście/);
+
+  // Adres spoza listy (także zakomentowany) nie może założyć konta
+  r = await c('POST', '/auth/register', { ...form, email: 'obcy@gmail.com' });
+  assert.equal(r.status, 403);
+  r = await c('POST', '/auth/register', { ...form, email: 'wylaczony@forcom.com.pl' });
+  assert.equal(r.status, 403);
+  // Piętro jest wymagane
+  r = await c('POST', '/auth/register', { ...form, floor: '' });
+  assert.equal(r.status, 400);
+
+  // Rejestracja: konto „zwykłe”, od razu zalogowane
+  r = await c('POST', '/auth/register', form);
+  assert.equal(r.status, 201);
+  assert.equal(r.body.user.role, 'user');
+  assert.equal(r.body.user.floor, 7);
+  assert.equal(r.body.user.email, EMAIL);
+  assert.equal((await c('GET', '/auth/me')).body.user.email, EMAIL);
+
+  // Drugi raz się nie da
+  assert.equal((await client()('POST', '/auth/register', form)).status, 409);
+
+  // Logowanie e-mailem (wielkość liter bez znaczenia) i hasłem
+  const c2 = client();
+  assert.equal((await c2('POST', '/auth/login', { login: 'Nowy.Pracownik@Forcom.com.pl', password: 'tajne123' })).status, 200);
+  assert.equal((await c2('POST', '/auth/login', { login: EMAIL, password: 'zle-haslo' })).status, 401);
+
+  // Adres z wielkimi literami i spacjami w pliku też działa
+  r = await client()('POST', '/auth/register', { ...form, email: 'drugi@forcom.com.pl' });
+  assert.equal(r.status, 201);
+
+  // Admin widzi listę i to, kto jeszcze nie założył konta
+  const admin = client();
+  await admin('POST', '/auth/login', { login: 'admin', password: 'admin' });
+  r = await admin('GET', '/admin/users/allowed-emails');
+  assert.equal(r.body.count, 3);
+  assert.deepEqual(r.body.withoutAccount, ['trzeci@forcom.com.pl']);
 });
 
 // Musi być ostatni: blokuje logowanie z adresu IP testu.

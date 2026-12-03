@@ -50,3 +50,10 @@ export function nearestWorkday() {
 }
 
 export const isWeekend = (s) => weekdayIndex(s) > 4;
+
+/** Przejście o dzień roboczy w przód (dir = 1) albo w tył (dir = -1), z pominięciem weekendu. */
+export function shiftWorkday(date, dir) {
+  let d = addDays(date, dir);
+  while (isWeekend(d)) d = addDays(d, dir);
+  return d;
+}

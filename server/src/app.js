@@ -52,10 +52,12 @@ export function createApp() {
   app.use((err, req, res, next) => {
     // HttpError to komunikaty pisane dla użytkownika – także 502/503 (np. problem z API Anthropic).
     if (err instanceof HttpError || (err.status && err.status < 500)) {
-      return res.status(err.status).json({ error: err.message });
+      return res.status(err.status).json({ error: err.message, ...(err.code && { code: err.code }) });
     }
     if (String(err.message).includes('UNIQUE constraint failed')) {
-      const what = err.message.includes('users.login') ? 'Ten login jest już zajęty.' : 'Taka nazwa już istnieje.';
+      const what = err.message.includes('users.login') ? 'Ten login jest już zajęty.'
+        : err.message.includes('users.email') ? 'Ten adres e-mail jest już przypisany do innego konta.'
+          : 'Taka nazwa już istnieje.';
       return res.status(409).json({ error: what });
     }
     console.error(err);

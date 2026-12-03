@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { db, tx } from '../db.js';
 import { getWeek, menuForDates } from '../menu.js';
-import { badRequest, HttpError, optId, reqInt, reqWeek } from '../util.js';
+import { floorReport } from '../floor-report.js';
+import { badRequest, HttpError, optId, reqDate, reqInt, reqWeek } from '../util.js';
 
 const router = Router();
 
@@ -26,6 +27,18 @@ function loadOrders(userId, week) {
 router.get('/menu', (req, res) => {
   const week = getWeek(reqWeek(req.query.week));
   res.json({ week, days: menuForDates(week.days) });
+});
+
+/**
+ * „Zamówienia innych”: kto co zamówił w danym dniu – tylko na piętrze zalogowanej osoby.
+ * Całą firmę widzi admin w raporcie „Na piętro” (/admin/floors).
+ */
+router.get('/orders/day', (req, res) => {
+  const report = floorReport(reqDate(req.query.date));
+  const own = report.floors.find((f) => f.floor === req.user.floor);
+  // Numer pokoju zostaje tylko w raporcie admina.
+  const people = (own?.people ?? []).map(({ room, ...rest }) => rest); // eslint-disable-line no-unused-vars
+  res.json({ date: report.date, floor: req.user.floor, people });
 });
 
 router.get('/orders', (req, res) => {

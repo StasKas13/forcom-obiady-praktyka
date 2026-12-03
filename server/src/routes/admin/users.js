@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { db } from '../../db.js';
 import { publicUser } from '../../auth.js';
 import { badRequest, HttpError, optStr, reqInt, reqStr, toFlag } from '../../util.js';
+import { allowedEmailsFile, readAllowedEmails } from '../../allowed-emails.js';
 
 const router = Router();
 
@@ -31,6 +32,17 @@ function getUser(id) {
   if (!user) throw new HttpError(404, 'Nie ma takiego użytkownika.');
   return user;
 }
+
+/** Podgląd listy dozwolonych e-maili (plik edytuje się poza aplikacją). */
+router.get('/allowed-emails', (req, res) => {
+  const allowed = [...readAllowedEmails()];
+  const taken = new Set(db.prepare(`SELECT lower(email) AS e FROM users WHERE email IS NOT NULL`).all().map((r) => r.e));
+  res.json({
+    file: allowedEmailsFile(),
+    count: allowed.length,
+    withoutAccount: allowed.filter((e) => !taken.has(e)).sort(),
+  });
+});
 
 router.get('/', (req, res) => {
   const rows = db.prepare('SELECT * FROM users ORDER BY last_name COLLATE NOCASE, first_name COLLATE NOCASE').all();

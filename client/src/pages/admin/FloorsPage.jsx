@@ -8,14 +8,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import PrintIcon from '@mui/icons-material/Print';
 import { api } from '../../api.js';
 import { Loading, PageHeader, useLoad } from '../../components/common.jsx';
-import { addDays, dayName, formatDate, isWeekend, nearestWorkday } from '../../dates.js';
-
-/** Przejście o dzień roboczy w przód / w tył (z pominięciem weekendu). */
-function shiftWorkday(date, dir) {
-  let d = addDays(date, dir);
-  while (isWeekend(d)) d = addDays(d, dir);
-  return d;
-}
+import { dayName, formatDate, nearestWorkday, shiftWorkday } from '../../dates.js';
 
 export default function FloorsPage() {
   const [date, setDate] = useState(nearestWorkday());

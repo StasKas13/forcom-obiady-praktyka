@@ -19,6 +19,12 @@ export function AuthProvider({ children }) {
     setUser(d.user);
   }, []);
 
+  /** Pierwsze logowanie: założenie konta adresem z listy dozwolonych. */
+  const register = useCallback(async (form) => {
+    const d = await api('/auth/register', { method: 'POST', body: form });
+    setUser(d.user);
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await api('/auth/logout', { method: 'POST' });
@@ -27,7 +33,10 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  const value = useMemo(() => ({ user, login, logout, isAdmin: user?.role === 'admin' }), [user, login, logout]);
+  const value = useMemo(
+    () => ({ user, login, register, logout, isAdmin: user?.role === 'admin' }),
+    [user, login, register, logout],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

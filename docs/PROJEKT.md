@@ -6,7 +6,7 @@ Nowa wersja wewnętrznej aplikacji do zamawiania obiadów, która zastępuje sys
 
 | Rola | Uprawnienia |
 |---|---|
-| Pracownik (`user`) | zamawia obiady, przegląda swoje zamówienia, zmienia hasło |
+| Pracownik (`user`) | zamawia obiady, przegląda swoje zamówienia, widzi zamówienia osób ze swojego piętra, zmienia hasło |
 | Admin (`admin`) | wszystko co pracownik oraz użytkownicy, dostawcy, menu, termin zamówień, raporty i zamawianie w imieniu innych osób |
 
 Każdy użytkownik ma przypisane **piętro** i **pokój**. Piętro widać w nagłówku aplikacji, a raporty admina
@@ -57,6 +57,28 @@ nie kliknie „Zapisz menu”. Treść maila jest traktowana jako dane, nie pole
 wysyłana do Anthropic i zapytanie ma włączone automatyczne przełączenie na inny model, gdyby główny model
 odmówił przetworzenia tekstu (`fallbacks: "default"`).
 
+## Logowanie
+
+- Logowanie e-mailem firmowym albo loginem (login zostaje dla kont bez e-maila, np. `admin`).
+- **Pierwsze logowanie:** konto może założyć tylko osoba, której adres jest w pliku `server/data/dozwolone-maile.txt`
+  (jeden adres w linii). Podaje imię, nazwisko, piętro, pokój i ustawia hasło. Nowe konto ma zawsze typ „zwykły”.
+- Jeden adres e-mail = jedno konto (unikalny indeks w bazie).
+- Nieudane logowania i próby rejestracji wliczają się do limitu prób (10 na 15 minut na adres IP i login).
+
+**Znane ograniczenie:** aplikacja nie wysyła maili, więc nie potwierdza, że rejestrującą się osobą jest właściciel
+adresu. Ktoś, kto zna adres kolegi z listy, mógłby założyć konto przed nim. Gdy prawdziwy właściciel zgłosi
+problem, admin usuwa takie konto, a właściciel zakłada je ponownie. Rozważane było logowanie przez Google
+(firma ma Google Workspace), ale na razie zostajemy przy samych mailach i hasłach. Do ewentualnego powrotu
+potrzebny będzie OAuth Client ID z firmowego Google Cloud.
+
+## Zamówienia innych
+
+Każdy zalogowany pracownik ma stronę „Zamówienia innych”: wybiera dzień i widzi, kto **z jego piętra** co zamówił
+(nazwisko i imię, danie główne, zupa) oraz ranking najczęściej zamawianych dań na tym piętrze. Zamówień z innych
+pięter nie widać. Ograniczenie jest po stronie serwera (`GET /api/orders/day` zwraca tylko piętro zalogowanej
+osoby), więc nie da się go obejść ręcznym zapytaniem. Całą firmę widzi admin w raporcie „Na piętro”.
+Strona nie pokazuje e-maili ani numerów pokojów. Zamówienia są widoczne od razu po zapisaniu, także przed terminem.
+
 ## Termin zamówień
 
 Admin ustawia dla każdego tygodnia **datę i godzinę zamknięcia** zamówień („Stan zamówień”). Może też
@@ -97,7 +119,7 @@ Wszystko jest darmowe i działa lokalnie (wyjątek: opcjonalny tryb Claude przez
 | Backend | Node.js + Express 5 |
 | Baza | SQLite przez wbudowany moduł `node:sqlite` (jeden plik `server/data/obiady.db`) |
 | Frontend | React 19 + MUI 7 (Material Design) + Vite |
-| Logowanie | login + hasło (bcrypt), sesja w ciasteczku httpOnly |
+| Logowanie | e-mail firmowy (lub login) + hasło (bcrypt), sesja w ciasteczku httpOnly; samodzielna rejestracja tylko z listy w pliku |
 | Fonty | Roboto z pakietu `@fontsource` (bez Google Fonts) |
 | AI (rozpoznawanie menu) | lokalnie: Ollama + `qwen2.5:3b`; opcjonalnie Claude przez `@anthropic-ai/sdk`; schemat odpowiedzi w `zod` |
 

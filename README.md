@@ -69,6 +69,24 @@ npm run tunel    # terminal 2: publiczny adres https://….trycloudflare.com (po
 - Przed wystawieniem ustaw adminowi silne hasło: `npm run admin:haslo` (wypisze nowe losowe hasło).
 - Aplikacja ma limit nieudanych logowań (10 na 15 minut na adres IP i na login). Przez HTTPS ciasteczko sesji jest wysyłane tylko szyfrowanym połączeniem.
 
+## Logowanie e-mailem i pierwsze logowanie
+
+Pracownicy logują się e-mailem firmowym. Konto mogą założyć sami, ale tylko adresy wpisane do pliku
+`server/data/dozwolone-maile.txt` (tworzy się przy pierwszym starcie serwera):
+
+```
+# komentarz
+jan.kowalski@forcom.com.pl
+anna.nowak@forcom.com.pl
+```
+
+- Jeden adres w linii, wielkość liter nie ma znaczenia, linie z `#` są pomijane. Zmiany działają od razu, bez restartu.
+- Przy pierwszym logowaniu osoba podaje imię, nazwisko, piętro (wymagane), pokój i ustawia hasło. Konto dostaje typ „zwykły”.
+  Uprawnienia admina nadaje się w panelu „Użytkownicy”.
+- Usunięcie adresu z pliku nie blokuje istniejącego konta. Do tego służy dezaktywacja w „Użytkownikach”.
+- Panel „Użytkownicy” pokazuje, ile adresów jest na liście i kto jeszcze nie założył konta.
+- Plik leży w `server/data/`, więc (tak jak baza) nie trafia do repozytorium.
+
 ## Konta
 
 | Login | Hasło | Uwagi |
