@@ -122,7 +122,7 @@ function Stamp({ text, color, side, opacity }) {
         position: 'absolute', top: 20, [side]: 16, zIndex: 2, px: 1.5, py: 0.5,
         border: 3, borderColor: color, color, borderRadius: 2, fontWeight: 800, fontSize: 22,
         textTransform: 'uppercase', transform: `rotate(${side === 'left' ? -12 : 12}deg)`,
-        opacity, pointerEvents: 'none', bgcolor: 'rgba(255,255,255,0.85)',
+        opacity, pointerEvents: 'none', bgcolor: 'background.paper',
       }}
     >
       {text}

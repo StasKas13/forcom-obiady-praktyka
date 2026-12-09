@@ -4,6 +4,7 @@ import {
   TextField, Typography,
 } from '@mui/material';
 import { useAuth } from '../auth.jsx';
+import { ColorModeToggle } from '../colorMode.jsx';
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
@@ -165,9 +166,10 @@ export default function LoginPage() {
   };
 
   return (
-    <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 2, bgcolor: 'background.default' }}>
+    <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 2, bgcolor: 'background.default', position: 'relative' }}>
+      <ColorModeToggle sx={{ position: 'absolute', top: 12, right: 12, color: 'text.secondary' }} />
       <Card sx={{ width: '100%', maxWidth: 440 }} variant="elevation" elevation={3}>
-        <Box sx={{ bgcolor: 'primary.main', color: 'primary.contrastText', px: 3, py: 2.5 }}>
+        <Box sx={{ bgcolor: '#a51c24', color: '#fff', px: 3, py: 2.5 }}>
           <Typography variant="h4" sx={{ fontFamily: 'Georgia, serif', lineHeight: 1 }}>forcom</Typography>
           <Typography sx={{ fontStyle: 'italic', opacity: 0.9 }}>Obiad</Typography>
         </Box>

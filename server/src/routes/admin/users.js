@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { db } from '../../db.js';
 import { publicUser } from '../../auth.js';
 import { badRequest, HttpError, optStr, reqInt, reqStr, toFlag } from '../../util.js';
-import { allowedEmailsFile, readAllowedEmails } from '../../allowed-emails.js';
+import { allowedEmailsFile, extractEmails, readAllowedEmails, writeAllowedEmails } from '../../allowed-emails.js';
 
 const router = Router();
 
@@ -33,7 +33,7 @@ function getUser(id) {
   return user;
 }
 
-/** Podgląd listy dozwolonych e-maili (plik edytuje się poza aplikacją). */
+/** Podgląd listy dozwolonych e-maili (plik można edytować ręcznie albo importować w panelu). */
 router.get('/allowed-emails', (req, res) => {
   const allowed = [...readAllowedEmails()];
   const taken = new Set(db.prepare(`SELECT lower(email) AS e FROM users WHERE email IS NOT NULL`).all().map((r) => r.e));
@@ -42,6 +42,32 @@ router.get('/allowed-emails', (req, res) => {
     count: allowed.length,
     withoutAccount: allowed.filter((e) => !taken.has(e)).sort(),
   });
+});
+
+/**
+ * Import listy z pliku .txt. Body: { text, mode: 'merge' | 'replace', dryRun }.
+ * dryRun: true – tylko podgląd (co zostanie dodane / usunięte), bez zmian w pliku.
+ */
+router.post('/allowed-emails/import', (req, res) => {
+  const { text, mode = 'merge', dryRun = false } = req.body ?? {};
+  if (typeof text !== 'string' || !text.trim()) throw badRequest('Plik jest pusty.');
+  if (text.length > 1_000_000) throw badRequest('Plik jest za duży (maks. 1 MB).');
+  if (!['merge', 'replace'].includes(mode)) throw badRequest('Nieprawidłowy tryb importu.');
+
+  const { valid, invalid } = extractEmails(text);
+  if (valid.length === 0) throw badRequest('W pliku nie znaleziono żadnego poprawnego adresu e-mail.');
+  const current = readAllowedEmails();
+  const incoming = new Set(valid);
+  const summary = {
+    found: valid.length,
+    added: valid.filter((e) => !current.has(e)).length,
+    alreadyOnList: valid.filter((e) => current.has(e)).length,
+    removed: mode === 'replace' ? [...current].filter((e) => !incoming.has(e)).length : 0,
+    invalid: invalid.slice(0, 20),
+    invalidCount: invalid.length,
+  };
+  if (!dryRun) writeAllowedEmails(valid, mode);
+  res.json({ ...summary, total: readAllowedEmails().size, dryRun: !!dryRun });
 });
 
 router.get('/', (req, res) => {

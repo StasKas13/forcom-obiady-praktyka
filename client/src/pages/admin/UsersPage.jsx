@@ -12,6 +12,8 @@ import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { useNotify } from '../../notify.jsx';
 import { ConfirmDialog, Loading, PageHeader, RowCard, useIsMobile, useLoad } from '../../components/common.jsx';
+import ImportEmailsDialog from '../../components/ImportEmailsDialog.jsx';
+import UploadFileIcon from '@mui/icons-material/UploadFile';
 
 const EMPTY = { login: '', firstName: '', lastName: '', email: '', floor: 0, room: '', role: 'user', active: true, password: '', repeat: '' };
 
@@ -119,6 +121,7 @@ export default function UsersPage() {
   const [showInactive, setShowInactive] = useState(false);
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  const [importing, setImporting] = useState(false);
 
   const users = data?.users ?? [];
   const floors = useMemo(() => [...new Set(users.map((u) => u.floor))].sort((a, b) => a - b), [users]);
@@ -177,7 +180,16 @@ export default function UsersPage() {
               Jeszcze bez konta ({allowed.data.withoutAccount.length}): {allowed.data.withoutAccount.join(', ')}
             </Typography>
           )}
+          <Button size="small" variant="outlined" startIcon={<UploadFileIcon />} onClick={() => setImporting(true)} sx={{ mt: 1 }}>
+            Importuj listę z pliku .txt
+          </Button>
         </Alert>
+      )}
+      {importing && (
+        <ImportEmailsDialog
+          onClose={() => setImporting(false)}
+          onImported={() => { setImporting(false); allowed.reload(); }}
+        />
       )}
       {error && <Alert severity="error">{error.message}</Alert>}
       {loading && !data ? <Loading /> : mobile ? (

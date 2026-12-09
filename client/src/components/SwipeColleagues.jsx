@@ -61,7 +61,7 @@ export default function SwipeColleagues({ date, people, meId, onOrdered }) {
     <Box>
       {myLine}
       <SwipeDeck cardKey={`${date}-${person.userId}`} onLike={copy} onNope={() => setIdx(idx + 1)} likeLabel="Też to biorę" nopeLabel="Dalej">
-        <Box sx={{ bgcolor: 'primary.main', color: '#fff', px: 2.5, py: 1.5 }}>
+        <Box sx={{ bgcolor: 'brand.main', color: '#fff', px: 2.5, py: 1.5 }}>
           <Typography sx={{ fontWeight: 600 }}>{dayName(date)} · {formatShort(date)}</Typography>
           <Typography variant="body2" sx={{ opacity: 0.85 }}>{idx + 1} z {others.length}</Typography>
         </Box>

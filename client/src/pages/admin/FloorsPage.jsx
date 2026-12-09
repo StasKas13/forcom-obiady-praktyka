@@ -59,7 +59,7 @@ export default function FloorsPage() {
               <CardHeader
                 title={`Piętro ${f.floor}`}
                 subheader={`${f.people.length} os. · ${f.mains} dań głównych · ${f.soups} zup`}
-                sx={{ bgcolor: 'primary.main', color: 'primary.contrastText', '& .MuiCardHeader-subheader': { color: 'rgba(255,255,255,0.8)' } }}
+                sx={{ bgcolor: 'brand.main', color: '#fff', '& .MuiCardHeader-subheader': { color: 'rgba(255,255,255,0.8)' } }}
               />
               <CardContent>
                 <Box sx={{ display: 'grid', gap: 0.5, gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', mb: 2 }}>

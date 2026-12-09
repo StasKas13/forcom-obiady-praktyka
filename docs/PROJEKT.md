@@ -62,6 +62,8 @@ odmówił przetworzenia tekstu (`fallbacks: "default"`).
 - Logowanie e-mailem firmowym albo loginem (login zostaje dla kont bez e-maila, np. `admin`).
 - **Pierwsze logowanie:** konto może założyć tylko osoba, której adres jest w pliku `server/data/dozwolone-maile.txt`
   (jeden adres w linii). Podaje imię, nazwisko, piętro, pokój i ustawia hasło. Nowe konto ma zawsze typ „zwykły”.
+- Admin może zaimportować listę z pliku `.txt` w panelu „Użytkownicy” („Dopisz” albo „Zastąp”), z podglądem
+  zmian przed zapisem i kopią `.bak` poprzedniej wersji. Usunięcie adresu z listy nie blokuje istniejącego konta.
 - Jeden adres e-mail = jedno konto (unikalny indeks w bazie).
 - Nieudane logowania i próby rejestracji wliczają się do limitu prób (10 na 15 minut na adres IP i login).
 

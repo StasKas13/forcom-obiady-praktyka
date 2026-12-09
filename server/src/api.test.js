@@ -21,7 +21,7 @@ before(async () => {
 });
 after(() => {
   server.close();
-  fs.rmSync(allowedFile, { force: true });
+  for (const f of [allowedFile, `${allowedFile}.bak`]) fs.rmSync(f, { force: true });
 });
 
 /** Minimalny klient trzymający ciasteczko sesji. */
@@ -207,6 +207,48 @@ test('pierwsze logowanie e-mailem z listy dozwolonych', async () => {
   r = await admin('GET', '/admin/users/allowed-emails');
   assert.equal(r.body.count, 3);
   assert.deepEqual(r.body.withoutAccount, ['trzeci@forcom.com.pl']);
+});
+
+test('import listy dozwolonych e-maili z pliku .txt (podgląd, dopisanie, zastąpienie)', async () => {
+  const admin = client();
+  await admin('POST', '/auth/login', { login: 'admin', password: 'admin' });
+  const before = fs.readFileSync(allowedFile, 'utf8');
+  const file = 'Nowa Osoba <nowa.osoba@forcom.com.pl>; drugi@forcom.com.pl\nsmieci bez adresu\n';
+
+  // Tylko admin
+  const emp = client();
+  await emp('POST', '/auth/login', { login: 'drugi@forcom.com.pl', password: 'tajne123' });
+  assert.equal((await emp('POST', '/admin/users/allowed-emails/import', { text: file })).status, 403);
+
+  // Podgląd: nic się nie zmienia w pliku
+  let r = await admin('POST', '/admin/users/allowed-emails/import', { text: file, mode: 'merge', dryRun: true });
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.body.found, r.body.added, r.body.alreadyOnList, r.body.invalidCount], [2, 1, 1, 1]);
+  assert.deepEqual(r.body.invalid, ['smieci bez adresu']);
+  assert.equal(fs.readFileSync(allowedFile, 'utf8'), before, 'podgląd nie zmienia pliku');
+
+  // Dopisanie: stare wpisy i komentarze zostają, nowy adres na końcu, kopia .bak
+  r = await admin('POST', '/admin/users/allowed-emails/import', { text: file, mode: 'merge' });
+  assert.equal(r.body.total, 4);
+  const merged = fs.readFileSync(allowedFile, 'utf8');
+  assert.ok(merged.startsWith(before.replace(/^﻿/, '').replace(/\n?$/, '\n')), 'dotychczasowa treść bez zmian');
+  assert.ok(merged.trimEnd().endsWith('nowa.osoba@forcom.com.pl'));
+  assert.ok(fs.existsSync(`${allowedFile}.bak`));
+  // nowa osoba z importu może od razu założyć konto
+  r = await client()('POST', '/auth/register', { email: 'nowa.osoba@forcom.com.pl', firstName: 'Nowa', lastName: 'Osoba', floor: 2, password: 'tajne123' });
+  assert.equal(r.status, 201);
+
+  // Zastąpienie: podgląd mówi, ile adresów zniknie; po imporcie lista = tylko adresy z pliku
+  r = await admin('POST', '/admin/users/allowed-emails/import', { text: 'tylko.ja@forcom.com.pl', mode: 'replace', dryRun: true });
+  assert.deepEqual([r.body.added, r.body.removed], [1, 4]);
+  r = await admin('POST', '/admin/users/allowed-emails/import', { text: 'tylko.ja@forcom.com.pl', mode: 'replace' });
+  assert.equal(r.body.total, 1);
+  assert.equal((await admin('GET', '/admin/users/allowed-emails')).body.count, 1);
+
+  // Pusty plik / bez adresów
+  assert.equal((await admin('POST', '/admin/users/allowed-emails/import', { text: 'brak adresow' })).status, 400);
+
+  fs.writeFileSync(allowedFile, before); // przywrócenie listy dla kolejnych testów
 });
 
 // Musi być ostatni: blokuje logowanie z adresu IP testu.

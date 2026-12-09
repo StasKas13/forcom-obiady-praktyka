@@ -105,7 +105,7 @@ export default function SwipeOrder({ days, selection, onChange }) {
       <Box>
         {dayChips}
         <Card sx={{ borderRadius: 4 }}>
-          <Box sx={{ bgcolor: 'secondary.main', color: '#fff', px: 2.5, py: 1.5 }}>
+          <Box sx={{ bgcolor: '#455a64', color: '#fff', px: 2.5, py: 1.5 }}>
             <Typography sx={{ fontWeight: 600 }}>{dayName(day.date)} · {formatShort(day.date)}</Typography>
             <Typography variant="body2" sx={{ opacity: 0.85 }}>Dzień wolny</Typography>
           </Box>
@@ -123,7 +123,7 @@ export default function SwipeOrder({ days, selection, onChange }) {
   const isMain = phase === 'main';
   const chosenId = isMain ? sel.mainId : sel.soupId;
   const header = (
-    <Box sx={{ bgcolor: isMain ? 'primary.main' : 'secondary.main', color: '#fff', px: 2.5, py: 1.5 }}>
+    <Box sx={{ bgcolor: isMain ? 'brand.main' : '#455a64', color: '#fff', px: 2.5, py: 1.5 }}>
       <Typography sx={{ fontWeight: 600 }}>{dayName(day.date)} · {formatShort(day.date)}</Typography>
       <Typography variant="body2" sx={{ opacity: 0.85 }}>
         {isMain ? 'Danie główne' : 'Zupa'}{item ? ` · ${cardIdx + 1} z ${list.length}` : ''}

@@ -105,6 +105,9 @@ anna.nowak@forcom.com.pl
   Uprawnienia admina nadaje się w panelu „Użytkownicy”.
 - Usunięcie adresu z pliku nie blokuje istniejącego konta. Do tego służy dezaktywacja w „Użytkownikach”.
 - Panel „Użytkownicy” pokazuje, ile adresów jest na liście i kto jeszcze nie założył konta.
+- **Import z pliku .txt** w panelu „Użytkownicy”: jeden adres w linii albo lista z Outlooka
+  (`Jan Kowalski <jan@forcom.com.pl>; anna@…`). Do wyboru jest „Dopisz” albo „Zastąp całą listę”, przed zapisem
+  pokazuje się podgląd (nowe, już na liście, pominięte linie), a poprzednia wersja pliku trafia do `dozwolone-maile.txt.bak`.
 - Plik leży w `server/data/`, więc (tak jak baza) nie trafia do repozytorium.
 
 ## Konta

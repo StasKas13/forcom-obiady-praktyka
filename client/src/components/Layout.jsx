@@ -19,6 +19,7 @@ import StorefrontIcon from '@mui/icons-material/Storefront';
 import PeopleIcon from '@mui/icons-material/People';
 import { useAuth } from '../auth.jsx';
 import { GiveawayBanner, TAKEAWAY_PATH, useGiveaways } from '../giveaways.jsx';
+import { ColorModeToggle } from '../colorMode.jsx';
 
 const DRAWER_WIDTH = 260;
 
@@ -101,6 +102,7 @@ export default function Layout({ children }) {
             size="small"
             sx={{ bgcolor: 'rgba(255,255,255,0.18)', color: 'inherit', mr: 1 }}
           />
+          <ColorModeToggle />
           <Tooltip title="Wyloguj">
             <IconButton color="inherit" onClick={logout} aria-label="wyloguj">
               <LogoutIcon />
