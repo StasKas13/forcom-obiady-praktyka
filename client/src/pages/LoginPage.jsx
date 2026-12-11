@@ -6,6 +6,8 @@ import {
 import { useAuth } from '../auth.jsx';
 import { ColorModeToggle } from '../colorMode.jsx';
 import { useIsMobile } from '../components/common.jsx';
+import { ForcomLogo } from '../components/ForcomLogo.jsx';
+import { FORCOM } from '../theme.js';
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
@@ -149,10 +151,11 @@ export default function LoginPage() {
   return (
     <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 2, bgcolor: 'background.default', position: 'relative' }}>
       <ColorModeToggle sx={{ position: 'absolute', top: 8, right: 8 }} />
-      <Card sx={{ width: '100%', maxWidth: 440 }} variant="elevation" elevation={3}>
-        <Box sx={{ bgcolor: '#a51c24', color: '#fff', px: 3, py: 2.5 }}>
-          <Typography variant="h4" sx={{ fontFamily: 'Georgia, serif', lineHeight: 1 }}>forcom</Typography>
-          <Typography sx={{ fontStyle: 'italic', opacity: 0.9 }}>Obiad</Typography>
+      <Card sx={{ width: '100%', maxWidth: 440, border: 1, borderColor: 'divider' }} variant="elevation" elevation={3}>
+        <Box sx={{ bgcolor: FORCOM.black, color: '#fff', px: 3, py: 3 }}>
+          <ForcomLogo height={26} />
+          <Typography variant="h5" sx={{ mt: 1.5, color: FORCOM.greenLight }}>Obiad</Typography>
+          <Typography variant="body2" sx={{ opacity: 0.7 }}>Zamawianie obiadów dla pracowników</Typography>
         </Box>
         <CardContent sx={{ p: 3 }}>
           <LoginForm onFirstLogin={setFirstLoginEmail} />

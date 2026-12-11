@@ -1,6 +1,6 @@
 // Tryb jasny / ciemny: suwak w nagłówku, wybór zapamiętany w przeglądarce.
 // Bez zapamiętanego wyboru startujemy od ustawienia systemu (telefon / Windows).
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { CssBaseline, Switch, ThemeProvider, Tooltip } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { buildTheme } from './theme.js';
@@ -26,11 +26,6 @@ export function ColorModeProvider({ children }) {
       return next;
     });
   }, []);
-
-  // Kolor paska przeglądarki / systemu na telefonie dopasowany do trybu.
-  useEffect(() => {
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', mode === 'dark' ? '#121417' : '#a51c24');
-  }, [mode]);
 
   const theme = useMemo(() => buildTheme(mode), [mode]);
   const value = useMemo(() => ({ mode, toggle }), [mode, toggle]);
@@ -67,7 +62,7 @@ const ModeSwitch = styled(Switch)({
       '& .MuiSwitch-thumb::before': { backgroundImage: MOON },
       '& + .MuiSwitch-track': { opacity: 1, background: 'linear-gradient(135deg, #1b2440 0%, #3a4a7a 100%)' },
     },
-    '&.Mui-focusVisible .MuiSwitch-thumb': { outline: '2px solid #fff', outlineOffset: 2 },
+    '&.Mui-focusVisible .MuiSwitch-thumb': { outline: '2px solid #2eb27d', outlineOffset: 2 },
   },
   '& .MuiSwitch-thumb': {
     width: 32,

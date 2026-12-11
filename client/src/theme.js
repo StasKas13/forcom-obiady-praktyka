@@ -1,35 +1,57 @@
 import { createTheme } from '@mui/material/styles';
 import { plPL } from '@mui/material/locale';
 
-// Czerwień nawiązuje do nagłówka starej aplikacji Forcom Obiad – nagłówek ma ją w obu trybach.
-const BRAND_RED = '#a51c24';
+// Kolory i czcionki z forcom.eu: zieleń Forcom, prawie czarny nagłówek, ciepłe szarości,
+// Space Grotesk w nagłówkach i Inter w tekście.
+export const FORCOM = {
+  green: '#1b9363',
+  greenLight: '#2eb27d',
+  black: '#0d0d0d',
+  gray50: '#f4f2f1',
+  gray900: '#1d1d1f',
+};
+
+const HEADINGS = '"Space Grotesk", Inter, "Segoe UI", Arial, sans-serif';
 
 /** Motyw aplikacji: mode = 'light' | 'dark'. */
 export function buildTheme(mode) {
   const dark = mode === 'dark';
+  const heading = { fontFamily: HEADINGS, fontWeight: 600, letterSpacing: '-0.01em' };
   return createTheme(
     {
       palette: {
         mode,
-        // Na ciemnym tle firmowa czerwień byłaby za ciemna – w treści używamy jaśniejszego odcienia.
-        primary: { main: dark ? '#e35d65' : BRAND_RED },
-        secondary: { main: dark ? '#90a4ae' : '#455a64' },
-        // Kolorowe nagłówki z białym tekstem (piętra, karty) – firmowa czerwień w obu trybach, dla czytelności.
-        brand: { main: BRAND_RED, contrastText: '#fff' },
-        background: dark ? { default: '#121417', paper: '#1c1f24' } : { default: '#f4f5f7' },
+        // Na ciemnym tle jaśniejsza zieleń z forcom.eu – ciemniejsza ginęłaby w tle.
+        primary: dark ? { main: FORCOM.greenLight } : { main: FORCOM.green, contrastText: '#fff' },
+        secondary: { main: dark ? '#c4c2bf' : '#404040' },
+        // Kolorowe nagłówki z białym tekstem (piętra, karty) – zieleń Forcom w obu trybach.
+        brand: { main: FORCOM.green, contrastText: '#fff' },
+        background: dark ? { default: FORCOM.black, paper: FORCOM.gray900 } : { default: FORCOM.gray50, paper: '#fff' },
       },
-      shape: { borderRadius: 10 },
+      shape: { borderRadius: 12 },
       typography: {
-        fontFamily: 'Roboto, "Segoe UI", Arial, sans-serif',
-        h5: { fontWeight: 500 },
+        fontFamily: 'Inter, "Segoe UI", Arial, sans-serif',
+        h1: heading, h2: heading, h3: heading, h4: heading, h5: heading, h6: heading,
+        button: { fontWeight: 600, textTransform: 'none', letterSpacing: 0 },
       },
       components: {
         MuiAppBar: {
           defaultProps: { enableColorOnDark: true },
-          // backgroundImage: none – w trybie ciemnym MUI rozjaśnia „wyniesione” elementy, nagłówek ma zostać firmowy
-          styleOverrides: { colorPrimary: { backgroundColor: BRAND_RED, color: '#fff', backgroundImage: 'none' } },
+          // Nagłówek jak na forcom.eu: prawie czarny w obu trybach. backgroundImage: none – w trybie
+          // ciemnym MUI rozjaśnia „wyniesione” elementy.
+          styleOverrides: {
+            colorPrimary: {
+              backgroundColor: FORCOM.black,
+              color: '#fff',
+              backgroundImage: 'none',
+              borderBottom: '1px solid rgba(255,255,255,0.08)',
+            },
+          },
         },
-        MuiButton: { defaultProps: { disableElevation: true } },
+        // Przyciski w kształcie pigułki, jak „Get in touch” na forcom.eu.
+        MuiButton: { defaultProps: { disableElevation: true }, styleOverrides: { root: { borderRadius: 999 } } },
+        MuiToggleButton: { styleOverrides: { root: { textTransform: 'none', fontWeight: 600 } } },
+        MuiTab: { styleOverrides: { root: { textTransform: 'none', fontWeight: 600 } } },
         MuiCard: { defaultProps: { variant: 'outlined' } },
         MuiTextField: { defaultProps: { size: 'small' } },
         MuiTableCell: { styleOverrides: { head: { fontWeight: 600 } } },

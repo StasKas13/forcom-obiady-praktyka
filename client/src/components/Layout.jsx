@@ -20,6 +20,7 @@ import PeopleIcon from '@mui/icons-material/People';
 import { useAuth } from '../auth.jsx';
 import { GiveawayBanner, TAKEAWAY_PATH, useGiveaways } from '../giveaways.jsx';
 import { ColorModeToggle } from '../colorMode.jsx';
+import { ForcomLogo } from './ForcomLogo.jsx';
 
 const DRAWER_WIDTH = 260;
 
@@ -88,19 +89,27 @@ export default function Layout({ children }) {
               <Badge variant="dot" color="success" invisible={!takeawayCount}><MenuIcon /></Badge>
             </IconButton>
           )}
-          <Typography variant="h6" sx={{ fontFamily: 'Georgia, serif', fontWeight: 400, letterSpacing: 0.5 }}>
-            forcom
-          </Typography>
-          <Typography variant="subtitle1" sx={{ ml: 1, fontStyle: 'italic', opacity: 0.85, flexGrow: 1 }}>
+          {/* Na telefonie mniejsze logo, żeby zmieściły się piętro, suwak trybu i wylogowanie */}
+          <Box sx={{ '& svg': { height: { xs: 13, sm: 18 }, width: 'auto' } }}>
+            <ForcomLogo height={18} />
+          </Box>
+          <Typography
+            variant="h6"
+            sx={{
+              ml: { xs: 0.75, sm: 1.25 }, mr: 1, fontSize: { xs: '1rem', sm: '1.1rem' }, color: '#2eb27d', flexGrow: 1,
+              // najwęższe telefony: zostaje samo logo (napis ma zerową szerokość, ale dalej dopycha przyciski do prawej)
+              '@media (max-width: 359px)': { fontSize: 0, mx: 0 },
+            }}
+          >
             Obiad
           </Typography>
           <Typography sx={{ display: { xs: 'none', sm: 'block' }, mr: 1.5 }}>
             {user.firstName} {user.lastName}
           </Typography>
           <Chip
-            label={`Piętro: ${user.floor}`}
+            label={`Piętro ${user.floor}`}
             size="small"
-            sx={{ bgcolor: 'rgba(255,255,255,0.18)', color: 'inherit', mr: 1 }}
+            sx={{ bgcolor: 'rgba(255,255,255,0.18)', color: 'inherit', mr: { xs: 0.5, sm: 1 } }}
           />
           <ColorModeToggle />
           <Tooltip title="Wyloguj">

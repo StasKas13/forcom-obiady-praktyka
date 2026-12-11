@@ -205,7 +205,7 @@ Wszystko jest darmowe i działa lokalnie (wyjątek: opcjonalny tryb Claude przez
 | Baza | SQLite przez wbudowany moduł `node:sqlite` (jeden plik `server/data/obiady.db`) |
 | Frontend | React 19 + MUI 7 (Material Design) + Vite |
 | Logowanie | e-mail firmowy (lub login) + hasło (bcrypt), sesja w ciasteczku httpOnly; samodzielna rejestracja tylko z listy w pliku |
-| Fonty | Roboto z pakietu `@fontsource` (bez Google Fonts) |
+| Fonty i kolory | Jak na forcom.eu: Space Grotesk (nagłówki) i Inter (tekst) z pakietów `@fontsource` (bez Google Fonts), zieleń Forcom `#1b9363`, logo z forcom.eu |
 | AI (rozpoznawanie menu) | lokalnie: Ollama + `qwen2.5:3b`; opcjonalnie Claude przez `@anthropic-ai/sdk`; schemat odpowiedzi w `zod` |
 
 ## Model danych
