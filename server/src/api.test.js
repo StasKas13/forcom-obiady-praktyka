@@ -51,7 +51,7 @@ test('pełny scenariusz: menu → zamówienia → raporty', async () => {
 
   // Użytkownicy na różnych piętrach
   const mk = (login, floor) => admin('POST', '/admin/users', {
-    login, firstName: login, lastName: 'Test', floor, room: `${floor}01`, password: 'haslo123',
+    login, firstName: login, lastName: 'Test', floor, password: 'haslo123',
   });
   const u10 = (await mk('jan', 10)).body.user;
   await mk('ola', 10);
@@ -99,7 +99,7 @@ test('pełny scenariusz: menu → zamówienia → raporty', async () => {
   assert.equal(floors.floors[0].people.length, 2);
   assert.deepEqual(floors.totals, { people: 2, mains: 1, soups: 2 });
 
-  // Zamówienia innych: pracownik widzi tylko swoje piętro, bez e-maili i pokojów
+  // Zamówienia innych: pracownik widzi tylko swoje piętro, bez e-maili
   r = await ola('GET', `/orders/day?date=${mon}`); // ola: piętro 10, tak jak jan
   assert.equal(r.status, 200);
   assert.equal(r.body.floor, 10);
@@ -109,7 +109,7 @@ test('pełny scenariusz: menu → zamówienia → raporty', async () => {
   const janOrder = r.body.people.find((p) => p.firstName === 'jan');
   assert.equal((await ola('PUT', '/orders', { weekStart: nextWeek, days: { [mon]: { mainId: janOrder.mainId, soupId: janOrder.soupId } } })).status, 200);
   assert.equal((await ola('GET', `/orders?week=${nextWeek}`)).body.orders[mon].mainId, pierogi.id);
-  assert.ok(r.body.people.every((p) => !('email' in p) && !('room' in p)), 'bez e-maili i pokojów');
+  assert.ok(r.body.people.every((p) => !('email' in p)), 'bez e-maili');
   const ewa = client();
   await ewa('POST', '/auth/login', { login: 'ewa', password: 'haslo123' });
   r = await ewa('GET', `/orders/day?date=${mon}`); // ewa: piętro 8 – zamówień z 10. piętra nie widzi
@@ -160,7 +160,7 @@ test('pełny scenariusz: menu → zamówienia → raporty', async () => {
 test('pierwsze logowanie e-mailem z listy dozwolonych', async () => {
   const c = client();
   const EMAIL = 'nowy.pracownik@forcom.com.pl';
-  const form = { email: EMAIL, firstName: 'Nowy', lastName: 'Pracownik', floor: 7, room: '701', password: 'tajne123' };
+  const form = { email: EMAIL, firstName: 'Nowy', lastName: 'Pracownik', floor: 7, password: 'tajne123' };
 
   // Adres z listy bez konta → frontend dostaje sygnał „pierwsze logowanie”
   let r = await c('POST', '/auth/login', { login: EMAIL, password: 'cokolwiek' });

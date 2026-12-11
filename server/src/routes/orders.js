@@ -36,8 +36,7 @@ router.get('/menu', (req, res) => {
 router.get('/orders/day', (req, res) => {
   const report = floorReport(reqDate(req.query.date));
   const own = report.floors.find((f) => f.floor === req.user.floor);
-  // Numer pokoju zostaje tylko w raporcie admina.
-  const people = (own?.people ?? []).map(({ room, ...rest }) => rest); // eslint-disable-line no-unused-vars
+  const people = own?.people ?? [];
   res.json({ date: report.date, holiday: report.holiday, floor: req.user.floor, people });
 });
 

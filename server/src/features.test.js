@@ -99,7 +99,7 @@ test('stare pozycje menu (bez dish_id) łączą się z katalogiem przy starcie',
 });
 
 test('„Nie zjem – oddaję” → do wzięcia → zaklepany', async () => {
-  const mk = (login, floor) => admin('POST', '/admin/users', { login, firstName: login, lastName: 'Test', floor, room: `${floor}01`, password: 'haslo123' });
+  const mk = (login, floor) => admin('POST', '/admin/users', { login, firstName: login, lastName: 'Test', floor, password: 'haslo123' });
   await mk('giver', 10);
   await mk('taker', 3);
   await mk('late', 5);
@@ -267,8 +267,8 @@ test('eksport: osobny plik dla dostawcy, bez danych osobowych, kolumny Danie | I
   await admin('PUT', '/admin/menu/weekly', { weekStart: week, supplierId, days: [
     { date: day1, mains: ['Pierogi ruskie'], soups: ['Żurek'] }, { date: day2, mains: ['Gulasz'], soups: [] }] });
   await admin('PUT', '/admin/menu/weekly', { weekStart: week, supplierId: other, days: [{ date: day1, mains: ['Schabowy'], soups: [] }] });
-  await admin('POST', '/admin/users', { login: 'ex1', firstName: 'Ewelina', lastName: 'Tajemnicza', email: 'ewelina@forcom.com.pl', floor: 4, room: '401', password: 'haslo123' });
-  await admin('POST', '/admin/users', { login: 'ex2', firstName: 'Olgierd', lastName: 'Sekretny', floor: 9, room: '905', password: 'haslo123' });
+  await admin('POST', '/admin/users', { login: 'ex1', firstName: 'Ewelina', lastName: 'Tajemnicza', email: 'ewelina@forcom.com.pl', floor: 4, password: 'haslo123' });
+  await admin('POST', '/admin/users', { login: 'ex2', firstName: 'Olgierd', lastName: 'Sekretny', floor: 9, password: 'haslo123' });
   const menu = (await admin('GET', `/menu?week=${week}`)).body.days;
   const d1 = menu.find((d) => d.date === day1);
   const d2 = menu.find((d) => d.date === day2);

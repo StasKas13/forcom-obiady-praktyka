@@ -13,7 +13,6 @@ export function publicUser(u) {
     lastName: u.last_name,
     email: u.email,
     floor: u.floor,
-    room: u.room,
     role: u.role,
     active: !!u.active,
   };

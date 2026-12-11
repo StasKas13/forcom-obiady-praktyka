@@ -25,7 +25,6 @@ CREATE TABLE IF NOT EXISTS users (
   last_name     TEXT NOT NULL,
   email         TEXT,
   floor         INTEGER NOT NULL DEFAULT 0,
-  room          TEXT,
   role          TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
   password_hash TEXT NOT NULL,
   active        INTEGER NOT NULL DEFAULT 1,
@@ -148,6 +147,10 @@ if (!db.prepare('PRAGMA table_info(menu_items)').all().some((c) => c.name === 'd
   db.exec('ALTER TABLE menu_items ADD COLUMN dish_id INTEGER REFERENCES dishes(id)');
 }
 db.exec('CREATE INDEX IF NOT EXISTS idx_menu_items_dish ON menu_items (dish_id)');
+// Obiady przychodzą na piętro, więc numer pokoju nie jest już potrzebny.
+if (db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'room')) {
+  db.exec('ALTER TABLE users DROP COLUMN room');
+}
 
 /** Uruchamia fn w transakcji; przy wyjątku wycofuje zmiany. */
 export function tx(fn) {

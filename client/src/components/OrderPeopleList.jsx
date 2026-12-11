@@ -11,9 +11,9 @@ function GiveawayChip({ giveaway, sx }) {
 
 /**
  * Kto co zamówił: tabela na komputerze, lista na telefonie.
- * showRoom – kolumna z pokojem (raport admina); highlightUserId – wyróżnienie „Ty”.
+ * highlightUserId – wyróżnienie „Ty”.
  */
-export default function OrderPeopleList({ people, showRoom = false, highlightUserId = null }) {
+export default function OrderPeopleList({ people, highlightUserId = null }) {
   const mobile = useIsMobile();
 
   if (mobile) {
@@ -26,7 +26,6 @@ export default function OrderPeopleList({ people, showRoom = false, highlightUse
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
                 <Typography sx={{ fontWeight: me ? 600 : 500 }}>{p.lastName} {p.firstName}</Typography>
                 {me && <Chip label="Ty" size="small" color="primary" sx={{ height: 20 }} />}
-                {showRoom && p.room && <Chip label={`pok. ${p.room}`} size="small" variant="outlined" sx={{ height: 20 }} />}
                 <GiveawayChip giveaway={p.giveaway} />
               </Stack>
               <Typography variant="body2">{p.main ?? <Box component="span" sx={{ color: 'text.disabled' }}>bez dania głównego</Box>}</Typography>
@@ -44,7 +43,6 @@ export default function OrderPeopleList({ people, showRoom = false, highlightUse
         <TableHead>
           <TableRow>
             <TableCell>Nazwisko i imię</TableCell>
-            {showRoom && <TableCell>Pokój</TableCell>}
             <TableCell>Danie główne</TableCell>
             <TableCell>Zupa</TableCell>
           </TableRow>
@@ -59,7 +57,6 @@ export default function OrderPeopleList({ people, showRoom = false, highlightUse
                   {me && <Chip label="Ty" size="small" color="primary" sx={{ ml: 1, height: 20 }} />}
                   <GiveawayChip giveaway={p.giveaway} sx={{ ml: 1 }} />
                 </TableCell>
-                {showRoom && <TableCell>{p.room}</TableCell>}
                 <TableCell>{p.main ?? '—'}</TableCell>
                 <TableCell>{p.soup ?? '—'}</TableCell>
               </TableRow>

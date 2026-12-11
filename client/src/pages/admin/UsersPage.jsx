@@ -15,7 +15,7 @@ import { ConfirmDialog, Loading, PageHeader, RowCard, useIsMobile, useLoad } fro
 import ImportEmailsDialog from '../../components/ImportEmailsDialog.jsx';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
 
-const EMPTY = { login: '', firstName: '', lastName: '', email: '', floor: 0, room: '', role: 'user', active: true, password: '', repeat: '' };
+const EMPTY = { login: '', firstName: '', lastName: '', email: '', floor: 0, role: 'user', active: true, password: '', repeat: '' };
 
 function UserDialog({ user, onClose, onSaved }) {
   const notify = useNotify();
@@ -23,7 +23,7 @@ function UserDialog({ user, onClose, onSaved }) {
   const isNew = !user?.id;
   const [form, setForm] = useState(() => (isNew
     ? EMPTY
-    : { ...EMPTY, ...user, email: user.email ?? '', room: user.room ?? '', password: '', repeat: '' }));
+    : { ...EMPTY, ...user, email: user.email ?? '', password: '', repeat: '' }));
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const mismatch = form.password !== form.repeat;
@@ -52,15 +52,12 @@ function UserDialog({ user, onClose, onSaved }) {
             <TextField label="Nazwisko" value={form.lastName} onChange={set('lastName')} required fullWidth />
           </Stack>
           <TextField label="Email" type="email" value={form.email} onChange={set('email')} />
-          <Stack direction="row" spacing={2}>
-            <FormControl fullWidth size="small" required>
-              <InputLabel>Piętro</InputLabel>
-              <Select label="Piętro" value={form.floor} onChange={set('floor')}>
-                {Array.from({ length: 50 }, (_, i) => <MenuItem key={i} value={i}>{i}</MenuItem>)}
-              </Select>
-            </FormControl>
-            <TextField label="Numer pokoju" value={form.room} onChange={set('room')} fullWidth />
-          </Stack>
+          <FormControl fullWidth size="small" required>
+            <InputLabel>Piętro</InputLabel>
+            <Select label="Piętro" value={form.floor} onChange={set('floor')}>
+              {Array.from({ length: 50 }, (_, i) => <MenuItem key={i} value={i}>{i}</MenuItem>)}
+            </Select>
+          </FormControl>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <TextField
               label={isNew ? 'Hasło' : 'Nowe hasło (opcjonalnie)'}
@@ -129,7 +126,7 @@ export default function UsersPage() {
     if (!showInactive && !u.active) return false;
     if (floor !== 'all' && u.floor !== floor) return false;
     const q = search.trim().toLowerCase();
-    return !q || `${u.login} ${u.firstName} ${u.lastName} ${u.email ?? ''} ${u.room ?? ''}`.toLowerCase().includes(q);
+    return !q || `${u.login} ${u.firstName} ${u.lastName} ${u.email ?? ''}`.toLowerCase().includes(q);
   });
 
   const remove = async () => {
@@ -209,7 +206,6 @@ export default function UsersPage() {
             >
               <Stack direction="row" spacing={0.5} useFlexGap sx={{ mt: 1, flexWrap: 'wrap' }}>
                 <Chip label={`Piętro ${u.floor}`} size="small" />
-                {u.room && <Chip label={`pok. ${u.room}`} size="small" variant="outlined" />}
                 {u.role === 'admin' && <Chip label="admin" size="small" color="primary" />}
                 {!u.active && <Chip label="nieaktywny" size="small" />}
               </Stack>
@@ -229,7 +225,6 @@ export default function UsersPage() {
                   <TableCell>Nazwisko</TableCell>
                   <TableCell>Email</TableCell>
                   <TableCell align="center">Piętro</TableCell>
-                  <TableCell align="center">Pokój</TableCell>
                   <TableCell>Typ</TableCell>
                   <TableCell align="right">Akcje</TableCell>
                 </TableRow>
@@ -243,7 +238,6 @@ export default function UsersPage() {
                     <TableCell>{u.lastName}</TableCell>
                     <TableCell>{u.email || <Typography variant="body2" color="text.disabled">brak</Typography>}</TableCell>
                     <TableCell align="center"><Chip label={u.floor} size="small" /></TableCell>
-                    <TableCell align="center">{u.room}</TableCell>
                     <TableCell>
                       {u.role === 'admin' ? <Chip label="admin" size="small" color="primary" /> : 'user'}
                       {!u.active && <Chip label="nieaktywny" size="small" sx={{ ml: 0.5 }} />}

@@ -16,7 +16,7 @@ export const useGiveaways = () => useContext(GiveawayContext);
 export const dishText = (g) => [g.main, g.soup && `zupa: ${g.soup}`].filter(Boolean).join(' + ');
 export const whenText = (date) => (date === today() ? 'dziś' : `${dayName(date).toLowerCase()} ${formatShort(date)}`);
 export const personText = (p) => `${p.firstName} ${p.lastName}`;
-export const pickupText = (g) => `piętro ${g.giver.floor}${g.giver.room ? `, pok. ${g.giver.room}` : ''}`;
+export const pickupText = (g) => `piętro ${g.giver.floor}`;
 
 /** Ile obiadów mogę teraz wziąć (oddane przez innych + górka z wolnymi porcjami, której jeszcze nie mam). */
 const countAvailable = (d) => (d ? d.available.length + d.surplus.filter((s) => s.remaining > 0 && !s.claimedByMe).length : 0);

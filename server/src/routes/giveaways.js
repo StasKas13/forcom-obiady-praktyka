@@ -11,7 +11,7 @@ const router = Router();
 
 const SELECT = `
   SELECT g.id, g.date, g.status, g.created_at AS createdAt, g.claimed_at AS claimedAt,
-         gu.id AS giverId, gu.first_name AS giverFirst, gu.last_name AS giverLast, gu.floor AS giverFloor, gu.room AS giverRoom,
+         gu.id AS giverId, gu.first_name AS giverFirst, gu.last_name AS giverLast, gu.floor AS giverFloor,
          cu.id AS claimerId, cu.first_name AS claimerFirst, cu.last_name AS claimerLast, cu.floor AS claimerFloor,
          m.description AS main, s.description AS soup
   FROM giveaways g
@@ -29,7 +29,7 @@ const toJson = (r) => ({
   soup: r.soup,
   createdAt: r.createdAt,
   claimedAt: r.claimedAt,
-  giver: { id: r.giverId, firstName: r.giverFirst, lastName: r.giverLast, floor: r.giverFloor, room: r.giverRoom },
+  giver: { id: r.giverId, firstName: r.giverFirst, lastName: r.giverLast, floor: r.giverFloor },
   claimer: r.claimerId
     ? { id: r.claimerId, firstName: r.claimerFirst, lastName: r.claimerLast, floor: r.claimerFloor }
     : null,

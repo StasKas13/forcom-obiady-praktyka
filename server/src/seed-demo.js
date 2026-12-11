@@ -45,13 +45,13 @@ const FIXED = [
 
 tx(() => {
   const hash = bcrypt.hashSync('test1234', 10);
-  const insUser = db.prepare(`INSERT INTO users (login, first_name, last_name, email, floor, room, password_hash)
-                              VALUES (?, ?, ?, ?, ?, ?, ?)`);
+  const insUser = db.prepare(`INSERT INTO users (login, first_name, last_name, email, floor, password_hash)
+                              VALUES (?, ?, ?, ?, ?, ?)`);
   const userIds = [];
   const taken = new Set(db.prepare('SELECT login FROM users').all().map((u) => u.login.toLowerCase()));
   randomPeople(PEOPLE_COUNT, taken).forEach((p, i) => {
     const floor = FLOORS[i % FLOORS.length];
-    const { lastInsertRowid } = insUser.run(p.login, p.firstName, p.lastName, `${p.login}@example.com`, floor, `${floor}0${(i % 3) + 1}`, hash);
+    const { lastInsertRowid } = insUser.run(p.login, p.firstName, p.lastName, `${p.login}@example.com`, floor, hash);
     userIds.push(lastInsertRowid);
   });
 

@@ -20,7 +20,6 @@ function readUser(body, { requirePassword }) {
     lastName: reqStr(body.lastName, 'nazwisko', 100),
     email,
     floor: reqInt(body.floor, 'piętro', 0, 99),
-    room: optStr(body.room, 'pokój', 20),
     role,
     active: body.active === undefined ? 1 : toFlag(body.active),
     password,
@@ -78,9 +77,9 @@ router.get('/', (req, res) => {
 router.post('/', (req, res) => {
   const u = readUser(req.body ?? {}, { requirePassword: true });
   const { lastInsertRowid } = db.prepare(`
-    INSERT INTO users (login, first_name, last_name, email, floor, room, role, active, password_hash)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-    .run(u.login, u.firstName, u.lastName, u.email, u.floor, u.room, u.role, u.active, bcrypt.hashSync(u.password, 10));
+    INSERT INTO users (login, first_name, last_name, email, floor, role, active, password_hash)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(u.login, u.firstName, u.lastName, u.email, u.floor, u.role, u.active, bcrypt.hashSync(u.password, 10));
   res.status(201).json({ user: publicUser(getUser(lastInsertRowid)) });
 });
 
@@ -92,9 +91,9 @@ router.put('/:id', (req, res) => {
     throw badRequest('Nie możesz odebrać sobie uprawnień administratora ani dezaktywować własnego konta.');
   }
   db.prepare(`
-    UPDATE users SET login = ?, first_name = ?, last_name = ?, email = ?, floor = ?, room = ?, role = ?, active = ?
+    UPDATE users SET login = ?, first_name = ?, last_name = ?, email = ?, floor = ?, role = ?, active = ?
     WHERE id = ?`)
-    .run(u.login, u.firstName, u.lastName, u.email, u.floor, u.room, u.role, u.active, id);
+    .run(u.login, u.firstName, u.lastName, u.email, u.floor, u.role, u.active, id);
   if (u.password) db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(bcrypt.hashSync(u.password, 10), id);
   if (!u.active) db.prepare('DELETE FROM sessions WHERE user_id = ?').run(id);
   res.json({ user: publicUser(getUser(id)) });

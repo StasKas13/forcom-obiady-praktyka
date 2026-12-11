@@ -74,7 +74,7 @@ export default function FloorsPage() {
                   ))}
                 </Box>
                 <Divider />
-                <OrderPeopleList people={f.people} showRoom />
+                <OrderPeopleList people={f.people} />
               </CardContent>
             </Card>
           ))}

@@ -101,7 +101,8 @@ anna.nowak@forcom.com.pl
 ```
 
 - Jeden adres w linii, wielkość liter nie ma znaczenia, linie z `#` są pomijane. Zmiany działają od razu, bez restartu.
-- Przy pierwszym logowaniu osoba podaje imię, nazwisko, piętro (wymagane), pokój i ustawia hasło. Konto dostaje typ „zwykły”.
+- Na ekranie logowania jest jeden formularz. Gdy ktoś wpisze e-mail z listy, a nie ma jeszcze konta, po kliknięciu
+  „Zaloguj” otwiera się okno „Pierwsze logowanie”: imię, nazwisko, piętro (wymagane) i nowe hasło. Konto dostaje typ „zwykły”.
   Uprawnienia admina nadaje się w panelu „Użytkownicy”.
 - Usunięcie adresu z pliku nie blokuje istniejącego konta. Do tego służy dezaktywacja w „Użytkownikach”.
 - Panel „Użytkownicy” pokazuje, ile adresów jest na liście i kto jeszcze nie założył konta.

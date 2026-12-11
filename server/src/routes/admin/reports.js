@@ -31,7 +31,7 @@ router.get('/status', (req, res) => {
   const week = getWeek(reqWeek(req.query.week));
   const [from, to] = [week.days[0], week.days[4]];
   const users = db.prepare(`
-    SELECT id, first_name AS firstName, last_name AS lastName, email, floor, room FROM users
+    SELECT id, first_name AS firstName, last_name AS lastName, email, floor FROM users
     WHERE active = 1 ORDER BY last_name COLLATE NOCASE, first_name COLLATE NOCASE`).all();
   const ordered = new Set(db.prepare('SELECT DISTINCT user_id AS id FROM orders WHERE date BETWEEN ? AND ?')
     .all(from, to).map((r) => r.id));

@@ -9,7 +9,7 @@ Nowa wersja wewnętrznej aplikacji do zamawiania obiadów, która zastępuje sys
 | Pracownik (`user`) | zamawia obiady, przegląda swoje zamówienia, widzi zamówienia osób ze swojego piętra, zmienia hasło |
 | Admin (`admin`) | wszystko co pracownik oraz użytkownicy, dostawcy, menu, termin zamówień, raporty i zamawianie w imieniu innych osób |
 
-Każdy użytkownik ma przypisane **piętro** i **pokój**. Piętro widać w nagłówku aplikacji, a raporty admina
+Każdy użytkownik ma przypisane **piętro** (obiady są dostarczane na piętra, nie do pokoi). Piętro widać w nagłówku aplikacji, a raporty admina
 (lista osób bez zamówienia i raport „Na piętro”) grupują i filtrują dane po piętrach.
 
 ## Cykl tygodnia
@@ -23,8 +23,8 @@ Każdy użytkownik ma przypisane **piętro** i **pokój**. Piętro widać w nag�
    (z piętrem i filtrem pięter), i może skopiować ich e-maile do przypomnienia.
 4. **Po terminie** admin otwiera „Podsumowanie”, gdzie są liczby porcji u każdego dostawcy na każdy dzień.
    Przycisk „Kopiuj” daje gotowy tekst zamówienia do maila do restauracji.
-5. **W dniu dostawy** raport „Na piętro” pokazuje, ile i jakich dań trafia na każde piętro, kto je dostaje
-   i do którego pokoju. Raport można wydrukować.
+5. **W dniu dostawy** raport „Na piętro” pokazuje, ile i jakich dań trafia na każde piętro
+   i kto je dostaje. Raport można wydrukować.
 
 ## Reguły zamawiania
 
@@ -61,7 +61,8 @@ odmówił przetworzenia tekstu (`fallbacks: "default"`).
 
 - Logowanie e-mailem firmowym albo loginem (login zostaje dla kont bez e-maila, np. `admin`).
 - **Pierwsze logowanie:** konto może założyć tylko osoba, której adres jest w pliku `server/data/dozwolone-maile.txt`
-  (jeden adres w linii). Podaje imię, nazwisko, piętro, pokój i ustawia hasło. Nowe konto ma zawsze typ „zwykły”.
+  (jeden adres w linii). Wpisuje e-mail na ekranie logowania i klika „Zaloguj”; jeśli konta jeszcze nie ma, otwiera się
+  okno „Pierwsze logowanie”, w którym podaje imię, nazwisko, piętro i ustawia hasło. Nowe konto ma zawsze typ „zwykły”.
 - Admin może zaimportować listę z pliku `.txt` w panelu „Użytkownicy” („Dopisz” albo „Zastąp”), z podglądem
   zmian przed zapisem i kopią `.bak` poprzedniej wersji. Usunięcie adresu z listy nie blokuje istniejącego konta.
 - Jeden adres e-mail = jedno konto (unikalny indeks w bazie).
@@ -103,7 +104,7 @@ Stare pozycje menu (sprzed katalogu) są łączone z katalogiem automatycznie pr
 1. Osoba z zamówieniem, która wie, że nie zje, klika na karcie dnia **„Nie zjem – oddaję”**. Działa to od dziś
    wzwyż i tylko po terminie zamówień. Przed terminem wystarczy zmienić albo usunąć zamówienie.
 2. Obiad pojawia się w zakładce **„Obiady do wzięcia”** u wszystkich, **z każdego piętra**, z miejscem
-   odbioru (piętro i pokój oddającego) i przyciskiem **„Biorę”**. To różni się od „Zamówień innych”, gdzie
+   odbioru (piętro oddającego) i przyciskiem **„Biorę”**. To różni się od „Zamówień innych”, gdzie
    widać tylko własne piętro. Na pozostałych stronach jest krótki pasek „Są obiady do wzięcia (N) → Zobacz”,
    przy zakładce w menu jest licznik, a na telefonie kropka na ikonie ☰. Gdy pojawi się coś nowego, wyskakuje
    powiadomienie. Aplikacja sprawdza nowości co 30 s i po powrocie do karty przeglądarki.
@@ -133,14 +134,14 @@ Każdy zalogowany pracownik ma stronę „Zamówienia innych”: wybiera dzień 
 (nazwisko i imię, danie główne, zupa) oraz ranking najczęściej zamawianych dań na tym piętrze. Zamówień z innych
 pięter nie widać. Ograniczenie jest po stronie serwera (`GET /api/orders/day` zwraca tylko piętro zalogowanej
 osoby), więc nie da się go obejść ręcznym zapytaniem. Całą firmę widzi admin w raporcie „Na piętro”.
-Strona nie pokazuje e-maili ani numerów pokojów. Zamówienia są widoczne od razu po zapisaniu, także przed terminem.
+Strona nie pokazuje e-maili. Zamówienia są widoczne od razu po zapisaniu, także przed terminem.
 
 ## Eksport do Excela
 
 W „Podsumowaniu” admin pobiera **osobny plik `.xlsx` dla każdego dostawcy**, który ma zamówienia w wybranym okresie
 (domyślnie wybrany tydzień, maksymalnie ok. 3 miesiące). Każdy dostawca ma swój przycisk z liczbą porcji.
 
-- **Bez danych osobowych:** w pliku nie ma nazwisk, e-maili, pokojów ani loginów. Plik można wysłać restauracji.
+- **Bez danych osobowych:** w pliku nie ma nazwisk, e-maili ani loginów. Plik można wysłać restauracji.
 - **Arkusz na każdy dzień** (np. „poniedziałek 07.12”) z trzema kolumnami: **Danie | Ilość | Piętro**,
   posortowany po piętrze. Dodatkowe porcje admina mają w kolumnie „Piętro” wpis „dodatkowe porcje”.
 - Pliki generuje serwer: `GET /api/admin/export/suppliers?from&to` zwraca listę dostawców,
@@ -210,7 +211,7 @@ Wszystko jest darmowe i działa lokalnie (wyjątek: opcjonalny tryb Claude przez
 ## Model danych
 
 ```
-users            id, login, first_name, last_name, email, floor, room, role, password_hash, active
+users            id, login, first_name, last_name, email, floor, role, password_hash, active
 sessions         token, user_id, expires_at
 suppliers        id, name, email, phone, active
 dishes           id, supplier_id, category, name, name_key   -- katalog: jedno danie dostawcy = jeden rekord

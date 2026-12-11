@@ -4,7 +4,7 @@ import { db } from '../db.js';
 import {
   assertLoginAllowed, clearLoginFailures, createSession, publicUser, recordLoginFailure, requireAuth, SESSION_COOKIE,
 } from '../auth.js';
-import { badRequest, HttpError, optStr, reqInt, reqStr } from '../util.js';
+import { badRequest, HttpError, reqInt, reqStr } from '../util.js';
 import { EMAIL_RE, isEmailAllowed } from '../allowed-emails.js';
 
 const router = Router();
@@ -62,15 +62,14 @@ router.post('/register', (req, res) => {
   const firstName = reqStr(body.firstName, 'imię', 100);
   const lastName = reqStr(body.lastName, 'nazwisko', 100);
   const floor = reqInt(body.floor, 'piętro', 0, 99);
-  const room = optStr(body.room, 'pokój', 20);
   if (typeof body.password !== 'string' || body.password.length < 6) {
     throw badRequest('Hasło musi mieć co najmniej 6 znaków.');
   }
 
   const { lastInsertRowid } = db.prepare(`
-    INSERT INTO users (login, first_name, last_name, email, floor, room, role, password_hash)
-    VALUES (?, ?, ?, ?, ?, ?, 'user', ?)`)
-    .run(email, firstName, lastName, email, floor, room, bcrypt.hashSync(body.password, 10));
+    INSERT INTO users (login, first_name, last_name, email, floor, role, password_hash)
+    VALUES (?, ?, ?, ?, ?, 'user', ?)`)
+    .run(email, firstName, lastName, email, floor, bcrypt.hashSync(body.password, 10));
   createSession(req, res, lastInsertRowid);
   res.status(201).json({ user: publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(lastInsertRowid)) });
 });

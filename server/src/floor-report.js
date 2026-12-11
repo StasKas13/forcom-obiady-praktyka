@@ -9,7 +9,7 @@ const sortDishes = (list) => list.sort((a, b) => (a.category === b.category ? b.
  */
 export function floorReport(date) {
   const rows = db.prepare(`
-    SELECT u.id AS userId, u.floor, u.room, u.first_name AS firstName, u.last_name AS lastName,
+    SELECT u.id AS userId, u.floor, u.first_name AS firstName, u.last_name AS lastName,
            o.main_item_id AS mainId, o.soup_item_id AS soupId,
            m.description AS main, ms.name AS mainSupplier,
            s.description AS soup, ss.name AS soupSupplier,
@@ -33,7 +33,7 @@ export function floorReport(date) {
       floors.push(f);
     }
     f.people.push({
-      userId: r.userId, firstName: r.firstName, lastName: r.lastName, room: r.room,
+      userId: r.userId, firstName: r.firstName, lastName: r.lastName,
       mainId: r.mainId, main: r.main, mainSupplier: r.mainSupplier,
       soupId: r.soupId, soup: r.soup, soupSupplier: r.soupSupplier,
       // „Nie zjem – oddaję”: available = czeka na chętnego, claimed = ktoś zaklepał (odbiera z tego piętra)

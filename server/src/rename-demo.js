@@ -1,5 +1,5 @@
 // Losuje nowe imiona i nazwiska (oraz loginy i e-maile) wszystkim zwykłym użytkownikom: `npm run demo:losuj`.
-// Konta adminów, piętra, pokoje, hasła i zamówienia zostają bez zmian. Tylko do danych demo!
+// Konta adminów, piętra, hasła i zamówienia zostają bez zmian. Tylko do danych demo!
 import { db, tx } from './db.js';
 import { randomPeople } from './demo-names.js';
 
